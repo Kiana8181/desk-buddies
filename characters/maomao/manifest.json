@@ -1,0 +1,43 @@
+{
+  "id": "maomao",
+  "name": "Maomao",
+  "tagline": "A curious palace apothecary who keeps you company while you type.",
+  "category": "anime",
+  "model": "model.iki",
+  "picture": "picture.webp",
+  "theme": "#3f5f52",
+  "about": "Maomao would rather be sorting dried herbs and testing rare poisons than making small talk. Your desk is quiet, the light is good, and nobody from the rear palace has asked for a remedy yet, so this seems like a fine place to spend the evening.",
+  "reactions": [
+    "Types on a real little keyboard when you do",
+    "Follows your cursor with both eyes and a mouse",
+    "Laughs when you type fast",
+    "Holds on to the desk while waiting, then falls asleep"
+  ],
+  "scene": {
+    "sky": ["#e9c9a0", "#b98a7a", "#4a4a5e"],
+    "light": "#fbe7b8",
+    "ground": "#1d2a28"
+  },
+  "desk": {
+    "colors": {
+      "skin": "#fde2c8",
+      "skinInk": "#6a3634",
+      "cloth": "#88b57f",
+      "fold": "#5f8a63",
+      "lining": "#3b5f49",
+      "trim": "#528b60"
+    },
+    "seams": {
+      "type": [
+        [286, 944],
+        [312, 930],
+        [346, 944]
+      ],
+      "mouse": [
+        [765, 944],
+        [739, 930],
+        [705, 944]
+      ]
+    }
+  }
+}
