@@ -18,13 +18,25 @@ function addApp(dir, native) {
   const add = (name) => copy(`node_modules/${name}`, `${dir}/node_modules/${name}`);
   if (native.koffi) {
     add('koffi'); add(`@koromix/koffi-${native.koffi}`);
-    for (const extra of ['src', 'doc', 'vendor', 'CHANGELOG.md']) fs.rmSync(`${dir}/node_modules/koffi/${extra}`, { recursive: true, force: true });
+    const koffi = `${dir}/node_modules/koffi`;
+    for (const extra of ['doc', 'vendor', 'CHANGELOG.md']) fs.rmSync(`${koffi}/${extra}`, { recursive: true, force: true });
+    for (const file of fs.globSync(`${koffi}/**/*.{cc,hh,inc,S,asm,def}`)) fs.rmSync(file); // only the C++ parts: src/ also holds its JavaScript
   } else {
     add('uiohook-napi'); add('node-gyp-build');
     const hook = `${dir}/node_modules/uiohook-napi`;
     for (const extra of ['src', 'libuiohook', 'binding.gyp']) fs.rmSync(`${hook}/${extra}`, { recursive: true, force: true });
     for (const other of fs.readdirSync(`${hook}/prebuilds`)) if (other !== native.hook) fs.rmSync(`${hook}/prebuilds/${other}`, { recursive: true });
   }
+  checkComplete(`${dir}/node_modules/${native.koffi ? 'koffi' : 'uiohook-napi'}`);
+}
+
+// Loads a trimmed package once, so a file that was removed by mistake stops the build here and not on a visitor's computer.
+// The native part belongs to another system and cannot start on this one; that complaint is fine, a missing file is not.
+function checkComplete(folder) {
+  const code = `import { createRequire } from 'node:module';
+    const file = createRequire(${JSON.stringify(`${folder}/`)}).resolve(${JSON.stringify(folder)});
+    await import(file).catch((e) => { if (/MODULE_NOT_FOUND/.test(e.code)) { console.error(e.message); process.exit(1); } });`;
+  run('node', ['--input-type=module', '-e', code]);
 }
 const unpack = (name, to) => { fs.mkdirSync(to, { recursive: true }); run('unzip', ['-q', `${electronDir}/${name}.zip`, '-d', to]); };
 const onlyEnglish = (dir) => { for (const f of fs.readdirSync(`${dir}/locales`)) if (f !== 'en-US.pak') fs.rmSync(`${dir}/locales/${f}`); };
