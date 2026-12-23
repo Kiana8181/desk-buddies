@@ -4,9 +4,3 @@ dist/
 .env
 .cache/
 .astro/
-# made again by experiments/iki/build.sh
-experiments/iki/my-character/*.log
-experiments/iki/my-character/grid/
-experiments/iki/my-character/renders/
-experiments/iki/my-character/character.iki
-experiments/iki/my-character/layers/preview-*.png

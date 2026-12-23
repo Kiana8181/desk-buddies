@@ -1,5 +1,0 @@
-[{"tool":"view_illustration_grid","args":{"imagePath":"my-character/source.jpg","outputPath":"my-character/grid/whole.png"}},
-{"tool":"view_illustration_grid","args":{"imagePath":"my-character/source.jpg","outputPath":"my-character/grid/head.png","crop":{"x":170,"y":130,"w":790,"h":680},"zoom":2,"step":20}},
-{"tool":"view_illustration_grid","args":{"imagePath":"my-character/source.jpg","outputPath":"my-character/grid/eyeR.png","crop":{"x":320,"y":500,"w":180,"h":150},"zoom":6,"step":10}},
-{"tool":"view_illustration_grid","args":{"imagePath":"my-character/source.jpg","outputPath":"my-character/grid/eyeL.png","crop":{"x":600,"y":500,"w":180,"h":150},"zoom":6,"step":10}},
-{"tool":"view_illustration_grid","args":{"imagePath":"my-character/source.jpg","outputPath":"my-character/grid/mouth.png","crop":{"x":490,"y":635,"w":120,"h":100},"zoom":8,"step":10}}]

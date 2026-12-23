@@ -32,12 +32,11 @@
 موتور Iki (مجوز MIT) در `packages/engine/vendor` کپی شده تا سایت و برنامه دقیقاً یک نسخه رو اجرا کنن. Iki عکس‌های داخل مدل رو با `fetch("data:...")` باز می‌کنه، پس در CSP سایت و برنامه `connect-src 'self' data:` گذاشتیم. آدرس `data:` چیزی به بیرون نمی‌فرسته.
 
 ## ۶. کاراکتر بعدی
-1. عکس ← مدل: مراحل `experiments/iki/README.md`
-2. پوشه‌ی `characters/<id>/` با `model.iki`، `picture.webp` (۱۱۰۰×۱۱۰۰، بدون پس‌زمینه)، `scene.svg` و `manifest.json`
-3. در manifest: متن‌ها، رنگ‌ها و `seams` (سه نقطه برای هر آستین: بیرون، وسط، داخل)
-4. یه خط در `CHARACTERS` داخل `apps/desktop/settings.js`
+ساختن کاراکتر از روی عکس کار این پروژه نیست. پروژه‌ی جدای `iki` (کنار همین پوشه) از یه عکس، پوشه‌ی کامل کاراکتر رو می‌سازه. اون پوشه رو توی `characters/` کپی کن:
 
-سایت بقیه‌ش رو خودش می‌سازه. `npm test` هم هر پوشه‌ی تازه رو خودش بررسی می‌کنه.
+    characters/<id>/  ←  model.iki، picture.webp (۱۱۰۰×۱۱۰۰، بدون پس‌زمینه)، scene.svg، manifest.json
+
+همین. سایت، برنامه‌ی دسکتاپ و `npm test` هر پوشه‌ی تازه رو خودشون پیدا می‌کنن (`readCharacters` در `apps/desktop/settings.js`).
 
 ## ۷. تمرین
 1. در manifest رنگ `cloth` رو عوض کن. کدوم قسمت‌ها عوض می‌شن و چرا شنل نه؟

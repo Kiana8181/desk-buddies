@@ -1,2 +1,0 @@
-[{"tool":"cut_layers_from_illustration","args":{"imagePath":"my-character/picture.png","outputDir":"my-character/layers","mouthKeyed":"my-character/mouth_keyed.png","mouthInterior":"my-character/mouth_interior.png","keepDrawnLine":true,"landmarks":"@my-character/landmarks.json"}},
-{"tool":"view_illustration_grid","args":{"imagePath":"my-character/picture.png","outputPath":"my-character/grid/check.png","crop":{"x":170,"y":130,"w":790,"h":680},"zoom":2,"step":100,"landmarks":"@my-character/landmarks.json"}}]

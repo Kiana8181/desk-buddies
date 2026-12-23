@@ -2,10 +2,11 @@
 import { app, BrowserWindow, Menu, Tray, dialog, nativeImage, net, protocol, screen } from 'electron';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CHARACTERS, SIZES, fitInside, readSettings, resizeAround, writeSettings } from './settings.js';
+import { SIZES, fitInside, readCharacters, readSettings, resizeAround, writeSettings } from './settings.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const SERVED = ['apps/desktop', 'packages', 'characters'].map((d) => path.join(ROOT, d) + path.sep);
+const CHARACTERS = readCharacters(path.join(ROOT, 'characters'));
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 let win, tray;
@@ -168,7 +169,7 @@ app.on('second-instance', () => {
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   app.dock?.hide();
-  settings = readSettings(settingsFile());
+  settings = readSettings(settingsFile(), CHARACTERS);
   serveFiles();
   createWindow();
   screen.on('display-removed', () => place(win.getBounds()));

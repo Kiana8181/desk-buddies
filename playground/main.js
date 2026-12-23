@@ -2,9 +2,9 @@
 import { buddyMarkup, createPlayer } from '../packages/engine/player.js';
 import { connectBrowser } from '../packages/engine/browser.js';
 
-const known = ['rowan']; // an allow-list, so the URL can't point us at any other file
-const wanted = new URLSearchParams(location.search).get('character');
-const pack = `../characters/${known.includes(wanted) ? wanted : known[0]}/`;
+const wanted = new URLSearchParams(location.search).get('character') ?? '';
+// Only a plain folder name, so the URL can't point us at any other file.
+const pack = `../characters/${/^[a-z][a-z0-9-]*$/.test(wanted) ? wanted : 'rowan'}/`;
 const manifest = await (await fetch(pack + 'manifest.json')).json();
 const stage = document.querySelector('#stage');
 // innerHTML is fine for artwork we ship ourselves. Never do this with uploaded files: they can contain scripts.
