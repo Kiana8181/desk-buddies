@@ -19,7 +19,7 @@ const schema = {
   ],
 };
 ---
-<Page title={`${name}, a desktop buddy | Desk Buddies`} description={tagline} image={`/art/${character.id}.png`} schema={schema} opening>
+<Page title={`${name}, a desktop buddy | Desk Buddies`} description={tagline} image={`/art/${character.id}.png`} schema={schema} opening download>
   <Stage character={character}>
     <h1><span>{name}</span></h1>
     <p>{about}</p>
@@ -32,7 +32,7 @@ const schema = {
     </div>
     <ul>{reactions.map((r) => <li>{r}</li>)}</ul>
   </section>
-  <Downloads />
+  <Downloads character={character} />
 </Page>
 
 <style>

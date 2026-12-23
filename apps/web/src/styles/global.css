@@ -36,3 +36,18 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8p
 .world::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--sky-far) 78%, #0000) 22%, #0000 54%); }
 @media (max-width: 860px) { .world::after { background: linear-gradient(color-mix(in srgb, var(--sky-far) 80%, #0000) 34%, #0000 56%); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+/* Stepped pages (home and characters): every section fills the window, and lib/steps.js glides between them. */
+@media (min-width: 861px) {
+  .over { --foot: 84px; }
+  .over main > section { display: grid; align-content: center; min-height: 100svh; }
+  .over main > section:last-of-type { min-height: calc(100svh - var(--foot)); }
+  .over main > .section { padding-block: clamp(32px, 6svh, 100px); }
+  .over footer { min-height: var(--foot); align-items: center; padding-block: 0; }
+}
+/* Fingers get the browser's own snapping. */
+@media (pointer: coarse) {
+  html:has(.over) { scroll-snap-type: y mandatory; }
+  .over main > section { scroll-snap-align: start; }
+  .over footer { scroll-snap-align: end; }
+}

@@ -1,6 +1,6 @@
 # docker compose up --build        -> website on http://localhost:8080
 # On the server: SITE_URL=https://your-domain docker compose up --build -d
-# The desktop app never runs in Docker: a container has no access to your screen or keyboard.
+# The desktop app itself never runs in Docker: a container has no access to your screen or keyboard.
 services:
   web:
     build:
@@ -10,3 +10,25 @@ services:
         SITE_URL: ${SITE_URL:-http://localhost:8080}
     ports: ["${PORT:-8080}:80"]
     restart: unless-stopped
+    networks: [default, inside]
+
+  # Builds the installer of one character when somebody clicks Download. Only the website can reach it,
+  # and it cannot reach the internet.
+  installer:
+    build:
+      context: .
+      dockerfile: apps/installer/Dockerfile
+    networks: [inside]
+    volumes: ["installers:/work"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    restart: unless-stopped
+
+networks:
+  inside:
+    internal: true
+volumes:
+  installers:

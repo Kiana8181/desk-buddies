@@ -1,28 +1,131 @@
 ---
-// The night ends here. The heading and list sit in the dark part of the sky, above the sunrise.
-import { DOWNLOADS } from '../data/site';
-const released = DOWNLOADS.some((d) => d.url);
+// The night ends here. A parcel in the character's own colours waits on the hill, and shakes while it is being packed.
+// (The character itself is already on this page, so it is not drawn again.) The links lead to the installer service, which builds
+// an installer with only this character. Without JavaScript they are ordinary downloads.
+import type { CollectionEntry } from 'astro:content';
+import { SYSTEMS } from '../data/site';
+interface Props { character: CollectionEntry<'characters'> }
+const { id, data: { name, scene, desk: { colors } } } = Astro.props.character;
 ---
-<section class="dawn page" id="download">
-  <h2>{released ? 'Take one home' : 'Almost morning, almost ready'}</h2>
-  <p>The app is free.{!released && ' The installers are being prepared.'}</p>
-  <ul>
-    {DOWNLOADS.map(({ system, status, url }) => (
-      <li><h3>{system}</h3>{url ? <a class="button" href={url}>Download for {system}</a> : <span>{status}</span>}</li>
-    ))}
-  </ul>
-  <svg viewBox="0 0 1600 260" preserveAspectRatio="none" aria-hidden="true">
+<section class="dawn page" id="download" style={`--sun: ${scene.light}; --cloth: ${colors.cloth}; --fold: ${colors.fold}; --trim: ${colors.trim}`}>
+  <svg class="far" viewBox="0 0 1600 260" preserveAspectRatio="none" aria-hidden="true">
     <path fill="#8d4f86" d="M0 260V120C200 40 330 70 520 116S860 30 1060 74s330 60 540-14v200z" />
     <path fill="#4b3172" d="M0 260v-86c190-50 310-10 500 4s330-70 560-30 340 40 540-24v136z" />
-    <path fill="#101130" d="M0 260v-34c240-44 420 4 660-8s420-40 940 0v42z" />
   </svg>
+  <svg class="parcel" viewBox="0 0 520 470" aria-hidden="true">
+    <g stroke="#1c1e33" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#c98f5c" d="M70 178h380v262q0 14-14 14H84q-14 0-14-14z" />
+      <path fill="#b57b4a" stroke="none" d="M74 182h372v34H74z" />
+      <path fill="var(--cloth)" d="M222 178h76v276h-76z" />
+      <path fill="var(--fold)" stroke="none" d="M226 182h68v34h-68z" />
+      <path fill="none" stroke="#1c1e3355" stroke-width="5" d="M104 408h64M104 384h40" />
+      <g class="lid">
+        <path fill="#dba66f" d="M62 118h396q12 0 12 12v44q0 12-12 12H62q-12 0-12-12v-44q0-12 12-12z" />
+        <path fill="var(--cloth)" d="M218 118h84v68h-84z" />
+        <path fill="var(--cloth)" d="M258 112C214 116 142 104 136 62 132 28 176 18 204 44c22 20 42 46 54 68z" />
+        <path fill="var(--cloth)" d="M262 112c44 4 116-8 122-50 4-34-40-44-68-18-22 20-42 46-54 68z" />
+        <path fill="none" stroke-width="5" d="M240 100c-20-16-42-28-66-30M280 100c20-16 42-28 66-30" />
+        <path fill="var(--fold)" d="M236 88h48q8 0 8 8v24q0 8-8 8h-48q-8 0-8-8V96q0-8 8-8z" />
+      </g>
+      <path fill="none" stroke-width="5" d="M298 214c26 6 34 22 38 44" />
+      <g transform="rotate(7 372 300)">
+        <path fill="#fdf6e6" d="M336 252h84q10 0 10 10v88q0 10-10 10h-84q-10 0-10-10v-88q0-10 10-10z" />
+        <path fill="var(--trim)" stroke="none" d="M330 336h96v14q0 6-6 6h-84q-6 0-6-6z" />
+        <circle cx="340" cy="266" r="5" fill="#1c1e33" stroke="none" />
+      </g>
+    </g>
+    <text x="378" y="310" transform="rotate(7 372 300)" text-anchor="middle" font-size={Math.min(25, 118 / name.length)} font-weight="700" fill="#1c1e33">{name}</text>
+  </svg>
+  <svg class="near" viewBox="0 0 1600 90" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#101130" d="M0 90V34c240-44 420 4 660-8s420-40 940 0v64z" />
+  </svg>
+  <div class="take" data-name={name}>
+    <h2>Take {name} home</h2>
+    <p>Free, for your computer. The app holds {name} and nobody else.</p>
+    <ul>
+      {SYSTEMS.map((s) => (
+        <li data-detect={s.detect}>
+          <div><h3>{s.name}</h3><span>{s.needs}</span></div>
+          <div class="files">
+            {s.files.map((f) => <a class="get" href={`/download/${id}/${f.id}`} rel="nofollow" data-next={s.next} aria-label={`${s.name}, ${f.label}`}><i aria-hidden="true"></i>{f.label}</a>)}
+          </div>
+        </li>
+      ))}
+    </ul>
+    <p class="status" role="status"></p>
+  </div>
 </section>
 
+<script>
+  const take = document.querySelector<HTMLElement>('.take')!;
+  const status = take.querySelector<HTMLElement>('.status')!;
+  const links = [...take.querySelectorAll<HTMLAnchorElement>('.get')];
+  const name = take.dataset.name!;
+
+  // Light up the visitor's own system. Phones count as none: the app needs a computer.
+  const agent = navigator.userAgent;
+  if (!/Android|iPhone|iPad|Mobile/.test(agent) && !(agent.includes('Mac') && navigator.maxTouchPoints > 1))
+    [...take.querySelectorAll<HTMLElement>('li')].find((li) => agent.includes(li.dataset.detect!))?.classList.add('yours');
+
+  // First ask the service to get the file ready, so there is something to show meanwhile. Then download it as usual.
+  let busy = false;
+  links.forEach((link) => link.addEventListener('click', async (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (busy) return;
+    busy = true;
+    link.classList.add('busy'); take.classList.add('waiting');
+    status.textContent = `Packing ${name} for you. This takes a few seconds.`;
+    try {
+      const answer = await fetch(`${link.pathname}/ready`, { signal: AbortSignal.timeout(180_000) });
+      if (!answer.ok) throw new Error(String(answer.status));
+      const file = await answer.json();
+      location.href = link.href;
+      status.textContent = `${file.name} (${Math.round(file.size / 1e6)} MB) is on its way. ${link.dataset.next}`;
+    } catch (error) {
+      status.textContent = (error as Error).message === '503'
+        ? 'Many people are downloading right now. Please try again in half a minute.'
+        : `${name} could not be packed. Please try again in a moment.`;
+    } finally {
+      link.classList.remove('busy'); take.classList.remove('waiting');
+      busy = false;
+    }
+  }));
+</script>
+
 <style>
-  .dawn { position: relative; padding-block: clamp(72px, 9vw, 130px) clamp(300px, 34vw, 480px); overflow: hidden; background: linear-gradient(var(--night), #2a2560 44%, #7a4a8c 63%, #e08a92 78%, #ffd3a1 90%); }
-  p { margin-top: 14px; color: var(--soft); }
-  ul { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
-  li { padding-top: 16px; border-top: 1px solid var(--line); } li span { color: var(--soft); } .button { margin-top: 10px; }
-  svg { position: absolute; inset: auto 0 -1px; width: 100%; height: clamp(150px, 17vw, 260px); }
-  @media (max-width: 700px) { ul { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+  .dawn { --hill: clamp(60px, 8vw, 110px); position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(36px, 7svh, 150px) clamp(96px, 14svh, 220px); background: linear-gradient(var(--night), #2a2560 44%, #7a4a8c 66%, #e08a92 82%, #ffd3a1 96%); }
+  /* The sun comes up behind the character. */
+  .dawn::before { content: ''; position: absolute; z-index: -3; right: max(3vw, calc(50vw - 680px)); bottom: calc(var(--hill) * .6); width: min(41vw, 62svh, 580px); aspect-ratio: 1; border-radius: 50%; background: var(--sun); opacity: .92; box-shadow: 0 0 140px 30px color-mix(in srgb, var(--sun) 60%, #0000); }
+  svg { position: absolute; inset: auto 0 -1px; width: 100%; }
+  .far { z-index: -2; height: clamp(150px, 17vw, 260px); }
+  .parcel { z-index: -1; inset: auto max(7vw, calc(50vw - 610px)) calc(var(--hill) * .62) auto; width: min(33vw, 50svh, 460px); height: auto; overflow: visible; }
+  .lid { transform-origin: 260px 180px; }
+  .dawn:has(.waiting) .parcel { animation: shake .5s ease-in-out infinite; transform-origin: 50% 100%; }
+  .dawn:has(.waiting) .lid { animation: hop .5s ease-in-out infinite; }
+  @keyframes shake { 25% { rotate: -1.6deg; } 75% { rotate: 1.6deg; } }
+  @keyframes hop { 50% { transform: translateY(-16px) rotate(-2deg); } }
+  .near { z-index: -1; height: var(--hill); }
+  .take { width: min(560px, 48vw); }
+  .take > p { margin-top: 14px; color: var(--soft); }
+  ul { list-style: none; margin: clamp(20px, 4svh, 40px) 0 0; padding: 0; }
+  li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding-block: 16px; border-top: 1px solid var(--line); }
+  li span { color: var(--soft); font-size: 1rem; }
+  .files { display: flex; flex-wrap: wrap; gap: 10px; }
+  .get { display: inline-flex; align-items: center; gap: 9px; padding: 10px 18px; border-radius: 10px; box-shadow: inset 0 0 0 1.5px #ffffff80; background: #1c1d4a80; font-weight: 700; text-decoration: none; transition: background .2s, opacity .2s; }
+  .get:hover { background: #ffffff26; }
+  .yours .get { background: var(--light); color: var(--ink); box-shadow: none; } .yours .get:hover { background: #fff; }
+  .waiting .get:not(.busy) { opacity: .45; }
+  .get i { display: none; width: 15px; height: 15px; border: 2.5px solid; border-right-color: #0000; border-radius: 50%; animation: turn .8s linear infinite; }
+  .busy i { display: block; } .busy { cursor: progress; }
+  @keyframes turn { to { rotate: 1turn; } }
+  .take > .status { min-height: 5.6em; font-size: 1rem; line-height: 1.55; color: #fff; }
+  .take > .status:not(:empty) { padding: 12px 16px; border-radius: 10px; background: #101130d0; }
+  @media (max-width: 860px) {
+    .dawn { padding-block: 72px min(108vw, 500px); } .take { width: auto; }
+    .take > .status { min-height: 1.6em; }
+    .dawn::before { right: 50%; translate: 50%; width: min(92vw, 440px); }
+    .parcel { inset-inline: 0; margin-inline: auto; width: min(66vw, 330px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .get i { animation-duration: 3s; } .dawn .parcel, .dawn .lid { animation: none !important; } }
 </style>

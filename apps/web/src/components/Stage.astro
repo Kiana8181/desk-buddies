@@ -20,13 +20,17 @@ const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, des
     <p class="try"><span class="desktop">Start typing and watch <span data-name>{character.data.name}</span>.</span>
       <label class="touch">Type to <span data-name>{character.data.name}</span> <input type="text" autocomplete="off" /></label></p>
   </div>
-  {all.length > 1 && <nav class="pick" aria-label="Choose a character">
+  {all.length > 1 && <div class="chooser">
+  <button type="button" data-turn="-1" aria-label="Earlier characters" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+  <nav class="pick" aria-label="Choose a character">
     {all.map((c) => (
       <a href={`/characters/${c.id}/`} data-pick={live ? c.id : undefined} aria-current={c.id === character.id ? 'true' : undefined} style={`--sky: ${c.data.scene.sky[1]}`}>
         <img src={`/art/${c.id}.webp`} alt={c.data.name} width="920" height="1062" />
       </a>
     ))}
-  </nav>}
+  </nav>
+  <button type="button" data-turn="1" aria-label="More characters" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+  </div>}
 </section>
 
 <script>
@@ -82,6 +86,27 @@ const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, des
     measure();
   }
 
+  // The portraits keep to the free space beside the figure; when they do not fit, the row scrolls sideways.
+  const pick = stage.querySelector<HTMLElement>('.pick');
+  const center = (behavior: ScrollBehavior) => {
+    const a = pick?.querySelector<HTMLElement>('[aria-current]');
+    if (a) pick!.scrollTo({ left: a.offsetLeft - (pick!.clientWidth - a.offsetWidth) / 2, behavior });
+  };
+  if (pick) {
+    const turns = [...stage.querySelectorAll<HTMLButtonElement>('[data-turn]')];
+    const update = () => {
+      const room = pick.scrollWidth - pick.clientWidth, at = pick.scrollLeft;
+      const before = room > 4 && at > 4, after = room > 4 && at < room - 4;
+      pick.classList.toggle('before', before); pick.classList.toggle('after', after);
+      turns.forEach((b) => { b.hidden = room <= 4; b.disabled = b.dataset.turn === '1' ? !after : !before; });
+    };
+    turns.forEach((b) => b.addEventListener('click', () => pick.scrollBy({ left: Number(b.dataset.turn) * pick.clientWidth * 0.8, behavior: calm ? 'instant' : 'smooth' })));
+    pick.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(pick);
+    update();
+    center('instant');
+  }
+
   let wanted = stage.dataset.id!;
   const show = (id: string) => {
     wanted = id;
@@ -96,6 +121,7 @@ const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, des
     stage.querySelectorAll<HTMLElement>('[data-pick]').forEach((a) => {
       if (a.dataset.pick === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     });
+    center(calm ? 'instant' : 'smooth');
   };
   stage.querySelectorAll<HTMLAnchorElement>('[data-pick]').forEach((a) => a.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // still a normal link for a new tab
@@ -105,10 +131,10 @@ const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, des
 </script>
 
 <style>
-  .stage {
+  .stage { display: block;
     --w: min(50vw, 77svh, 800px); --right: max(3vw, calc(50vw - 680px));
     --x: calc(100% - var(--right) - var(--w) / 2); --y: calc(100% - var(--w) * .78); --size: calc(var(--w) * .86);
-    position: relative; isolation: isolate; height: 100svh; min-height: 620px; max-height: 1080px; background: var(--ground);
+    position: relative; isolation: isolate; height: 100svh; min-height: 620px; background: var(--ground);
   }
   .stage :global(.world) { transition: opacity .5s; } .stage :global(.away) { opacity: 0; }
   .figure { position: absolute; z-index: 4; right: var(--right); bottom: -1px; width: var(--w); pointer-events: none; transform-origin: 0 0; }
@@ -118,16 +144,33 @@ const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, des
   .words :global(h1 + p) { margin-top: 20px; }
   .try { margin-top: 24px; font-weight: 700; }
   .touch { display: none; }
-  .pick { position: absolute; z-index: 3; bottom: 36px; display: flex; gap: 14px; }
-  .pick a { display: grid; place-items: end center; width: 104px; height: 104px; border-radius: 12px; overflow: hidden; background: var(--sky); box-shadow: 0 0 0 1px #fff5; }
+  .stage { --tile: clamp(68px, 12svh, 104px); }
+  .chooser { position: absolute; z-index: 3; bottom: 30px; display: flex; align-items: center; gap: 8px;
+    max-width: calc(100vw - var(--right) - var(--w) - max(var(--gutter), 50vw - 660px) - 24px); }
+  .pick { position: relative; display: flex; gap: 14px; min-width: 0; padding: 6px; margin-left: -6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .pick::-webkit-scrollbar { display: none; }
+  .pick.before, .pick.after { --a: #000; --b: #000; mask-image: linear-gradient(90deg, var(--a), #000 48px calc(100% - 48px), var(--b)); }
+  .pick.before { --a: #0000; } .pick.after { --b: #0000; }
+  .pick a { flex: none; display: grid; place-items: end center; width: var(--tile); height: var(--tile); border-radius: 12px; overflow: hidden; background: var(--sky); box-shadow: 0 0 0 1px #fff5; }
   .pick a:hover { box-shadow: 0 0 0 2px #fff; } .pick [aria-current] { box-shadow: 0 0 0 4px var(--light); }
   .pick img { display: block; width: 100%; height: auto; }
+  .chooser button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #0b0d2466; color: #fff; box-shadow: inset 0 0 0 1.5px #ffffff70; cursor: pointer; }
+  .chooser button[hidden] { display: none; } .chooser button:disabled { opacity: .3; cursor: default; }
+  .chooser button:hover:not(:disabled) { background: var(--light); color: var(--ink); }
+  .chooser svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  /* The words stand on the row of portraits, so the two can never overlap, however low the screen is. */
+  .stage:has(.chooser) .words { position: absolute; bottom: calc(30px + var(--tile) + 12px + clamp(12px, 3.4svh, 40px)); padding-top: 0; }
+  .stage:has(.chooser) .words :global(h1 span) { font-size: min(clamp(4.4rem, 2.4rem + 6vw, 8rem), 15svh); }
   @media (max-width: 860px) {
     .stage { --w: min(88vw, 47svh, 500px); --right: calc(50% - var(--w) / 2); min-height: 700px; }
     .words { width: auto; max-width: 560px; padding-top: 88px; }
     .words :global(h1) { font-size: 1.9rem; } .words :global(h1 span) { font-size: 4rem; } .words :global(h1 + p) { margin-top: 12px; font-size: 1.02rem; line-height: 1.45; }
     .try { margin-top: 14px; }
-    .pick { bottom: auto; right: var(--gutter); top: 90px; gap: 8px; } .pick a { width: 56px; height: 56px; border-radius: 9px; }
+    /* On a phone the portraits are a row of their own under the header; a finger scrolls it. */
+    .stage:has(.chooser) { --tile: 52px; --w: min(88vw, 500px, (max(100svh, 700px) - 390px) / 1.155); }
+    .chooser { bottom: auto; top: 66px; inset-inline: var(--gutter); max-width: none; } .chooser button { display: none; }
+    .pick { gap: 10px; } .pick a { border-radius: 9px; }
+    .stage:has(.chooser) .words { position: relative; bottom: auto; padding-top: 138px; } .stage:has(.chooser) .words :global(h1 span) { font-size: 3.4rem; }
   }
   @media (hover: none), (max-width: 860px) {
     .desktop { display: none; } .touch { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }

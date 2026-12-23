@@ -1,0 +1,15 @@
+{
+  "name": "desk-buddies-installer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds the installer of one character at the moment somebody asks for it.",
+  "dependencies": {
+    "@koromix/koffi-darwin-arm64": "3.5.1",
+    "@koromix/koffi-darwin-x64": "3.5.1",
+    "koffi": "3.5.1",
+    "resedit": "2.0.3",
+    "sharp": "0.35.6",
+    "uiohook-napi": "1.5.5"
+  }
+}

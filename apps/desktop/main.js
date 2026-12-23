@@ -7,6 +7,9 @@ import { SIZES, fitInside, readCharacters, readSettings, resizeAround, writeSett
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const SERVED = ['apps/desktop', 'packages', 'characters'].map((d) => path.join(ROOT, d) + path.sep);
 const CHARACTERS = readCharacters(path.join(ROOT, 'characters'));
+// An installed app holds one character and carries its name; during development there may be many.
+const ONLY = Object.keys(CHARACTERS).length === 1 ? Object.values(CHARACTERS)[0] : null;
+const TITLE = ONLY ?? 'Desk Buddies';
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 let win, tray;
@@ -143,11 +146,10 @@ function changeSize(size) {
 function refreshMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    ...Object.entries(CHARACTERS).map(([id, label]) => ({
+    ...(ONLY ? [] : [...Object.entries(CHARACTERS).map(([id, label]) => ({
       label, type: 'radio', checked: id === settings.character,
       click: () => changeCharacter(id),
-    })),
-    { type: 'separator' },
+    })), { type: 'separator' }]),
     { label: 'Move buddy', type: 'checkbox', checked: Boolean(moveStyle), click: toggleMove },
     { label: 'Size', submenu: Object.keys(SIZES).map((size) => ({
       label: size[0].toUpperCase() + size.slice(1), type: 'radio', checked: size === settings.size,
@@ -156,14 +158,14 @@ function refreshMenu() {
     { label: 'React to typing', type: 'checkbox', checked: Boolean(stopInput), click: toggleTyping },
     { label: 'Show or hide', click: () => (win.isVisible() ? win.hide() : win.showInactive()) },
     { type: 'separator' },
-    { label: 'Quit Desk Buddies', role: 'quit' },
+    { label: `Quit ${TITLE}`, role: 'quit' },
   ]));
 }
 
 // A second copy hands over to the first one, which says so instead of staying silent.
 app.on('second-instance', () => {
   win?.showInactive();
-  dialog.showMessageBox({ message: 'Desk Buddies is already running', detail: 'Look for the moon icon in the menu bar.' });
+  dialog.showMessageBox({ message: `${TITLE} is already running`, detail: `Look for the moon icon ${process.platform === 'darwin' ? 'in the menu bar' : 'in the system tray'}.` });
 });
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -174,7 +176,7 @@ else app.whenReady().then(() => {
   createWindow();
   screen.on('display-removed', () => place(win.getBounds()));
   tray = new Tray(nativeImage.createFromPath(path.join(import.meta.dirname, 'tray.png')));
-  tray.setToolTip('Desk Buddies');
+  tray.setToolTip(TITLE);
   refreshMenu();
   followCursor();
   listenToKeys();

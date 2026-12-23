@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test packages/engine/*.test.js apps/desktop/*.test.js",
+    "test": "node --test packages/engine/*.test.js apps/desktop/*.test.js apps/web/src/lib/*.test.js apps/installer/*.test.js",
     "desktop": "node apps/desktop/start.js"
   },
   "main": "apps/desktop/main.js",
