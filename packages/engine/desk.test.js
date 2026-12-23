@@ -19,6 +19,12 @@ for (const id of fs.readdirSync(characters).filter((name) => !name.startsWith('.
     assert.match(svg, /data-p="typing" style="display:none"/); // the idle hand holds the desk instead
   });
 
+  if (manifest.desk.reach) test(`${id}: the idle hand and the mouse stand where the manifest puts them`, () => {
+    const svg = deskMarkup(manifest.desk), [from, to] = manifest.desk.reach.typing;
+    assert.ok(svg.includes(`data-p="grip" transform="translate(${(from + to) / 2} 963)"`));
+    assert.ok(svg.includes(`data-p="mouse" transform="translate(${manifest.desk.reach.mouse} 1052)"`));
+  });
+
   test(`${id}: a sleeve stays sewn to the cloak wherever the hand goes`, () => {
     for (const [name, seam] of Object.entries(manifest.desk.seams)) {
       const start = `M${seam[0].map((n) => n.toFixed(1)).join(' ')}`;

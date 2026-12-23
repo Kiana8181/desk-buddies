@@ -29,6 +29,7 @@ const characters = defineCollection({
     desk: z.object({
       colors: z.object({ skin: z.string(), skinInk: z.string(), cloth: z.string(), fold: z.string(), lining: z.string(), trim: z.string() }),
       seams: z.object({ type: seam, mouse: seam }),
+      reach: z.object({ typing: z.tuple([z.number(), z.number()]), mouse: z.number() }).optional(), // for narrow shoulders: where the hands work
     }),
   }),
 });

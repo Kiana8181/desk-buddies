@@ -30,7 +30,14 @@ const hand = (pose, { skin: SKIN, skinInk: SKIN_INK }) => {
 };
 // Fingers hooked over the desk's far edge. The palm and the arm are under the desk, so they are not drawn at all.
 const grip = ({ skin: SKIN, skinInk: SKIN_INK }) => [[-27, 13], [-9, 19], [9, 20], [27, 15]].map(([x, tip]) => `<path d="M${x} -5V${tip}" fill="none" stroke="${SKIN_INK}" stroke-width="23"/><path d="M${x} -5V${tip}" fill="none" stroke="${SKIN}" stroke-width="16"/><path d="M${x - 4} ${tip - 1}q4 4 8 0" fill="none" stroke="#e2a595" stroke-width="2.5"/>`).join('');
-const HOME = { x: 288, y: 988 }, MOUSE = { x: 826, y: 1052 };
+// Where the hands work. A narrow character brings desk.reach, so its hands stay in front of its own arms:
+// typing: [from, to], the part of the keyboard it uses. mouse: where the mouse stands. Both are x in the drawing.
+function handsOf(reach) {
+  if (!reach) return { HOME: { x: 288, y: 988 }, MOUSE: { x: 826, y: 1052 }, keys: reachable, aim: (k) => k.x + Math.min(k.w, 60) / 2 };
+  const [from, to] = reach.typing, middle = (from + to) / 2;
+  const aim = (k) => { const edge = Math.min(k.w, 60) / 2; return Math.max(k.x + edge, Math.min(k.x + k.w - edge, middle)); }; // a wide key is pressed where the arm is
+  return { HOME: { x: middle, y: 988 }, MOUSE: { x: reach.mouse, y: 1052 }, keys: keys.filter((k) => aim(k) >= from && aim(k) <= to), aim };
+}
 const CUT = { type: { open: 96, length: 96, turn: 0.75 }, mouse: { open: 108, length: 112, turn: 0.95 } }; // how wide, how long, how far the sleeve turns
 
 // One arm as SVG paths. The seam moves with the body, the sleeve's opening moves with the hand, and the cloth stretches between them.
@@ -65,7 +72,8 @@ const arm = (n, { lining }, d) => `<path data-p="${n}Fore" d="${d.Fore}" fill="$
 const sleeve = (n, { cloth, fold, lining, trim }, d) => `<path data-p="${n}Cloth" d="${d.Cloth}" fill="${cloth}"/><path data-p="${n}Shade" d="${d.Shade}" fill="${fold}"/><path data-p="${n}Mouth" d="${d.Mouth}" fill="${lining}" stroke="${INK}" stroke-width="6"/><path data-p="${n}Trim" d="${d.Trim}" fill="none" stroke="${trim}" stroke-width="5"/><path data-p="${n}Edge" d="${d.Edge}" fill="none" stroke="${INK}" stroke-width="7"/>`;
 
 // The whole desk at rest, as text. It is complete without JavaScript: createDesk only moves what is already there.
-export function deskMarkup({ colors, seams }) {
+export function deskMarkup({ colors, seams, reach }) {
+  const { HOME, MOUSE } = handsOf(reach), pad = MOUSE.x - 6;
   const typing = armPaths('type', seams.type, HOME.x, HOME.y), mouse = armPaths('mouse', seams.mouse, MOUSE.x, MOUSE.y - 6);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.join(' ')}" aria-hidden="true"><defs>
 <linearGradient id="d-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9794f"/><stop offset="1" stop-color="#dfa66f"/></linearGradient>
@@ -75,21 +83,22 @@ export function deskMarkup({ colors, seams }) {
 <path d="M196 962h708q16 0 22 14l66 136q6 14-10 14H118q-16 0-10-14l66-136q6-14 22-14z" fill="url(#d-top)" stroke="${INK}" stroke-width="8"/>
 <path d="M107 1120v24q0 20 20 20h846q20 0 20-20v-24q-3 6-11 6H118q-8 0-11-6z" fill="#96593c" stroke="${INK}" stroke-width="8"/>
 <path d="M146 1090h24M640 990h40" stroke="#a76b45" stroke-width="4" opacity=".6"/>
-<ellipse cx="820" cy="1054" rx="116" ry="52" fill="#4d6a58" stroke="${INK}" stroke-width="7"/><ellipse cx="820" cy="1052" rx="101" ry="41" fill="none" stroke="#7f9a78" stroke-width="3" stroke-dasharray="9 8"/>
+<ellipse cx="${pad}" cy="1054" rx="116" ry="52" fill="#4d6a58" stroke="${INK}" stroke-width="7"/><ellipse cx="${pad}" cy="1052" rx="101" ry="41" fill="none" stroke="#7f9a78" stroke-width="3" stroke-dasharray="9 8"/>
 <path d="M208 990h304q20 0 23 18l15 92q2 18-16 18H188q-18 0-16-18l14-92q4-18 22-18z" fill="#2f3a55" stroke="${INK}" stroke-width="7"/>
 <g data-p="keys">${keys.map((k) => `<rect x="${k.x}" y="${k.y + 4}" width="${k.w}" height="${KEY_H}" rx="11" fill="${k.tint ? '#7d8a47' : '#c9bfae'}"/><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${KEY_H - 1}" rx="11" fill="${k.tint ? '#b3bf74' : '#fbf6ec'}"/>`).join('')}</g>
 <g data-p="lit" style="opacity:0"><ellipse data-p="halo" rx="62" ry="38" fill="url(#d-glow)"/><rect data-p="litKey" rx="11" height="${KEY_H}" fill="#7fe894" stroke="#eaffe6" stroke-width="3"/></g>
 <g data-p="mouse" transform="translate(${MOUSE.x} ${MOUSE.y})"><path d="M-30 6c0-38 9-50 30-50s30 12 30 50-10 42-30 42-30-4-30-42z" fill="#fbf6ec" stroke="${INK}" stroke-width="6"/><path d="M0 24v23" stroke="${INK}" stroke-width="4"/></g>
-<g data-p="grip" transform="translate(288 963)">${grip(colors)}</g>
+<g data-p="grip" transform="translate(${HOME.x} 963)">${grip(colors)}</g>
 <g data-p="typing" style="display:none">${arm('type', colors, typing)}<g data-p="typeHand"><g transform="scale(-1 1)">${hand('press', colors)}</g></g>${sleeve('type', colors, typing)}</g>
 ${arm('mouse', colors, mouse)}<g data-p="mouseHand" transform="${mouse.hand}">${hand('mouse', colors)}</g>${sleeve('mouse', colors, mouse)}
 </g></svg>`;
 }
 
 // svg: an element made from deskMarkup(). seams: the same ones it was drawn with.
-export function createDesk(svg, { seams }) {
+export function createDesk(svg, { seams, reach }) {
+  const { HOME, MOUSE, keys: used, aim } = handsOf(reach);
   const p = {}; for (const el of svg.querySelectorAll('[data-p]')) p[el.dataset.p] = el;
-  let state = createState(performance.now()), last = performance.now(), frame = 0, key = reachable[0], glow = 0, press = 0, lastKey = -1e9, away = false;
+  let state = createState(performance.now()), last = performance.now(), frame = 0, key = used[0], glow = 0, press = 0, lastKey = -1e9, away = false;
   const at = { x: HOME.x, y: HOME.y, mx: 0, my: 0 };
 
   let sewn = Object.fromEntries(Object.entries(seams).map(([n, points]) => [n, points.map((v) => () => v)]));
@@ -106,7 +115,7 @@ export function createDesk(svg, { seams }) {
     const down = state.heldKeys > 0;
     press = down ? 1 : Math.max(0, press - dt / 0.09); // stay long enough to be seen on a quick tap
     const typing = press > 0 || now - lastKey < 900; // stay above the keys between taps, then go back under the desk
-    const target = press > 0 ? { x: key.x + Math.min(key.w, 60) / 2, y: key.y + 7 } : typing ? { x: at.x, y: key.y - 12 } : HOME;
+    const target = press > 0 ? { x: aim(key), y: key.y + 7 } : typing ? { x: at.x, y: key.y - 12 } : HOME;
     at.x = approach(at.x, target.x, typing ? 40 : 14, dt); at.y = approach(at.y, target.y, typing ? 46 : 14, dt);
     if (typing) away = true; else if (Math.hypot(at.x - HOME.x, at.y - HOME.y) < 7) away = false; // the hand travels back to the edge, then slips under
     p.typing.style.display = away ? '' : 'none'; p.grip.style.display = away ? 'none' : '';
@@ -123,7 +132,7 @@ export function createDesk(svg, { seams }) {
   return {
     send(event) {
       if (event.type === 'keyDown') {
-        let next; do next = reachable[Math.floor(Math.random() * reachable.length)]; while (next === key);
+        let next; do next = used[Math.floor(Math.random() * used.length)]; while (next === key);
         key = next; lastKey = performance.now();
         p.litKey.setAttribute('x', key.x); p.litKey.setAttribute('y', key.y); p.litKey.setAttribute('width', key.w);
         p.halo.setAttribute('transform', `translate(${key.x + key.w / 2} ${key.y + 13})`);
