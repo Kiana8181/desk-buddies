@@ -1,0 +1,43 @@
+{
+  "id": "zhongli",
+  "name": "Zhongli",
+  "tagline": "A calm, well-read gentleman who keeps you company while you type.",
+  "category": "genshin",
+  "model": "model.iki",
+  "picture": "picture.webp",
+  "theme": "#6b4a2b",
+  "about": "Zhongli knows the history of every stone in the harbour and the right way to brew every tea, yet somehow never has his wallet with him. He is in no hurry at all, so take your time: he will sit with you until the work is done.",
+  "reactions": [
+    "Types on a real little keyboard when you do",
+    "Follows your cursor with both eyes and a mouse",
+    "Laughs when you type fast",
+    "Holds on to the desk while waiting, then falls asleep"
+  ],
+  "scene": {
+    "sky": ["#f0c98a", "#b8763f", "#3d2a2c"],
+    "light": "#fff0c4",
+    "ground": "#1f1717"
+  },
+  "desk": {
+    "colors": {
+      "skin": "#fce8d5",
+      "skinInk": "#33211e",
+      "cloth": "#3a2821",
+      "fold": "#1f1817",
+      "lining": "#5a3527",
+      "trim": "#c79a55"
+    },
+    "seams": {
+      "type": [
+        [269, 926],
+        [307, 906],
+        [347, 926]
+      ],
+      "mouse": [
+        [755, 926],
+        [717, 906],
+        [677, 926]
+      ]
+    }
+  }
+}

@@ -4,6 +4,7 @@ export const SITE_NAME = 'Desk Buddies';
 export const CATEGORIES: Record<string, { name: string }> = {
   fantasy: { name: 'Fantasy' },
   anime: { name: 'Anime' },
+  genshin: { name: 'Genshin Impact' },
   animals: { name: 'Animals' },
   jobs: { name: 'Professions' },
   arcade: { name: 'Games' },
