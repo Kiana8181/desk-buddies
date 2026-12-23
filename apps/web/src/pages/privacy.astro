@@ -1,0 +1,24 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page title="Privacy | Desk Buddies" description="What a Desk Buddy can notice about your typing, what it can't, and what happens to it.">
+  <article class="page">
+    <h1>What your buddy knows</h1>
+    <p>An app that reacts to your keyboard should be clear about what it sees. Here is all of it.</p>
+    <h2>On macOS</h2>
+    <p>The app reads a counter kept by the system: how many times any key has been pressed. It can't see which key it was, so it has no way to know what you write.</p>
+    <h2>On Windows and Linux</h2>
+    <p>These systems tell the app which key was pressed. The app uses that only to ignore a key being held down, forgets it when you let go, and passes on just "a key was pressed".</p>
+    <h2>Saved on your computer</h2>
+    <p>Your chosen character, its size and its place on the screen. Nothing about your typing is saved or sent anywhere.</p>
+    <h2>This website</h2>
+    <p>No accounts, no tracking cookies and no analytics. What you type into the try-it boxes stays in your browser. Like any website, our server may keep basic access logs.</p>
+  </article>
+</Page>
+
+<style>
+  article { padding-block: clamp(36px, 6vw, 84px) 110px; display: grid; gap: 12px; }
+  h1 { margin-bottom: 14px; }
+  h2 { font-size: 1.5rem; margin-top: 30px; }
+  p { max-width: 62ch; }
+</style>

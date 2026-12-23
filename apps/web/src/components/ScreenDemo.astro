@@ -1,0 +1,48 @@
+---
+// A pretend desktop. The buddy can be dragged and resized, as in the app.
+---
+<div>
+  <div class="screen">
+    <div class="doc" aria-hidden="true"><b>Chapter two</b><p>The first interviews took place in early spring, over four afternoons. Most people arrived with something to say and left having said something else.</p><p>That gap is where this chapter begins.</p></div>
+    <img class="pet" data-follow src="/art/rowan.webp" alt="The buddy sitting in the corner of a desktop" width="920" height="1062" draggable="false" />
+  </div>
+  <fieldset>
+    <legend>Size</legend>
+    {['Small', 'Medium', 'Large'].map((s, i) => <label><input type="radio" name="size" value={[20, 28, 38][i]} checked={i === 1} />{s}</label>)}
+  </fieldset>
+</div>
+
+<script>
+  const pet = document.querySelector<HTMLElement>('.pet')!;
+  const screen = pet.parentElement!;
+  const place = (left: number, top: number) => {
+    pet.style.left = `${Math.max(0, Math.min(left, screen.clientWidth - pet.offsetWidth)) / screen.clientWidth * 100}%`;
+    pet.style.top = `${Math.max(0, Math.min(top, screen.clientHeight - pet.offsetHeight)) / screen.clientHeight * 100}%`;
+    pet.style.right = pet.style.bottom = 'auto';
+  };
+  let grab: { x: number; y: number } | null = null;
+  pet.addEventListener('pointerdown', (e) => {
+    pet.setPointerCapture(e.pointerId);
+    grab = { x: e.clientX - pet.offsetLeft, y: e.clientY - pet.offsetTop };
+  });
+  pet.addEventListener('pointermove', (e) => { if (grab) place(e.clientX - grab.x, e.clientY - grab.y); });
+  for (const end of ['pointerup', 'pointercancel']) pet.addEventListener(end, () => { grab = null; });
+  document.querySelectorAll<HTMLInputElement>('[name=size]').forEach((input) => input.addEventListener('change', () => {
+    const middle = pet.offsetLeft + pet.offsetWidth / 2, bottom = pet.offsetTop + pet.offsetHeight;
+    pet.style.width = `${input.value}%`;
+    place(middle - pet.offsetWidth / 2, bottom - pet.offsetHeight); // grow from the desk up
+  }));
+</script>
+
+<style>
+  .screen { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 10px solid #05061a; border-radius: 18px; background: linear-gradient(155deg, #3d5a8c, #8f88bd 60%, #e6aea4); box-shadow: 0 0 0 1px #ffffff2e; }
+  .doc { position: absolute; left: 6%; top: 9%; width: 60%; height: 80%; padding: 8% 6% 0; border-radius: 9px; background: #fff; color: #3a3b4c; font-size: clamp(.68rem, 1.05vw, .95rem); line-height: 1.7; box-shadow: 0 18px 40px #0006; }
+  .doc::before { content: ''; position: absolute; left: 14px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; box-shadow: 17px 0 #febc2e, 34px 0 #28c840; }
+  .doc b { font-size: 1.5em; color: #17183d; } .doc p + p { margin-top: 1em; }
+  .pet { position: absolute; right: 2%; bottom: 0; width: 28%; height: auto; cursor: grab; touch-action: none; user-select: none; }
+  .pet:active { cursor: grabbing; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 16px 0 0; padding: 0; border: 0; font-weight: 600; }
+  legend { float: left; padding: 8px 0; color: var(--soft); }
+  label { display: flex; align-items: center; gap: 8px; padding-block: 8px; cursor: pointer; }
+  input { width: 20px; height: 20px; margin: 0; accent-color: var(--light); }
+</style>

@@ -1,0 +1,28 @@
+---
+// The night ends here. The heading and list sit in the dark part of the sky, above the sunrise.
+import { DOWNLOADS } from '../data/site';
+const released = DOWNLOADS.some((d) => d.url);
+---
+<section class="dawn page" id="download">
+  <h2>{released ? 'Take one home' : 'Almost morning, almost ready'}</h2>
+  <p>The app is free.{!released && ' The installers are being prepared.'}</p>
+  <ul>
+    {DOWNLOADS.map(({ system, status, url }) => (
+      <li><h3>{system}</h3>{url ? <a class="button" href={url}>Download for {system}</a> : <span>{status}</span>}</li>
+    ))}
+  </ul>
+  <svg viewBox="0 0 1600 260" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#8d4f86" d="M0 260V120C200 40 330 70 520 116S860 30 1060 74s330 60 540-14v200z" />
+    <path fill="#4b3172" d="M0 260v-86c190-50 310-10 500 4s330-70 560-30 340 40 540-24v136z" />
+    <path fill="#101130" d="M0 260v-34c240-44 420 4 660-8s420-40 940 0v42z" />
+  </svg>
+</section>
+
+<style>
+  .dawn { position: relative; padding-block: clamp(72px, 9vw, 130px) clamp(300px, 34vw, 480px); overflow: hidden; background: linear-gradient(var(--night), #2a2560 44%, #7a4a8c 63%, #e08a92 78%, #ffd3a1 90%); }
+  p { margin-top: 14px; color: var(--soft); }
+  ul { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  li { padding-top: 16px; border-top: 1px solid var(--line); } li span { color: var(--soft); } .button { margin-top: 10px; }
+  svg { position: absolute; inset: auto 0 -1px; width: 100%; height: clamp(150px, 17vw, 260px); }
+  @media (max-width: 700px) { ul { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+</style>

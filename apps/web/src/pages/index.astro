@@ -1,0 +1,44 @@
+---
+import { getEntry } from 'astro:content';
+import Page from '../layouts/Page.astro';
+import Stage from '../components/Stage.astro';
+import ScreenDemo from '../components/ScreenDemo.astro';
+import Roster from '../components/Roster.astro';
+import Downloads from '../components/Downloads.astro';
+import { SITE_NAME } from '../data/site';
+
+const star = (await getEntry('characters', 'rowan'))!;
+const description = 'Desk Buddies are animated characters that sit in the corner of your screen. They type when you type, follow your mouse and doze off when you step away.';
+const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: Astro.site, description };
+---
+<Page title="Desk Buddies: animated desktop characters that type with you" description={description} schema={schema} opening>
+  <Stage character={star} live>
+    <h1><span data-name>{star.data.name}</span> types when you type</h1>
+    <p>{description}</p>
+  </Stage>
+
+  <section class="use page section">
+    <ScreenDemo />
+    <div>
+      <h2>A corner of your screen is enough</h2>
+      <dl>
+        <dt>Put it anywhere</dt><dd>Drag it on this screen, or try another size. The app remembers both.</dd>
+        <dt>Keep working underneath</dt><dd>Clicks pass through to whatever is behind it.</dd>
+        <dt>Write in private</dt><dd>It reacts to a key going down, not to which key it was. Nothing is saved or sent. <a href="/privacy/">Read the details</a></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="page people">
+    <h2>Step into their world</h2>
+    <Roster />
+  </section>
+  <Downloads />
+</Page>
+
+<style>
+  .use { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 5vw, 84px); align-items: center; }
+  dl { margin: 30px 0 0; } dt { font-size: 1.25rem; font-weight: 700; } dd { margin: 4px 0 22px; color: var(--soft); max-width: 42ch; } dd a { color: #fff; }
+  .people h2 { margin-bottom: 40px; }
+  @media (max-width: 860px) { .use { grid-template-columns: minmax(0, 1fr); } }
+</style>

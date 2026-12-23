@@ -1,0 +1,39 @@
+---
+// Every character as a wide window into its world, grouped by category.
+import { getCollection } from 'astro:content';
+import World from './World.astro';
+import { CATEGORIES } from '../data/site';
+const all = await getCollection('characters');
+const groups = Object.entries(CATEGORIES)
+  .map(([id, { name }]) => ({ id, name, members: all.filter((c) => c.data.category === id) }))
+  .filter((g) => g.members.length);
+---
+<div class="groups">
+  {groups.map((group) => (
+    <section id={group.id}>
+      <h3>{group.name}</h3>
+      {group.members.map((c) => (
+        <a class="window" href={`/characters/${c.id}/`}>
+          <World character={c} lazy />
+          <img class="who" src={`/art/${c.id}.webp`} alt="" width="920" height="1062" loading="lazy" />
+          <span><strong>{c.data.name}</strong>{c.data.tagline}</span>
+        </a>
+      ))}
+    </section>
+  ))}
+</div>
+
+<style>
+  .groups { display: grid; gap: 40px; }
+  section { scroll-margin-top: 24px; } h3 { margin-bottom: 14px; }
+  .window { --x: 73%; --y: 46%; --size: 31%; position: relative; display: block; height: clamp(330px, 34vw, 470px); overflow: hidden; border-radius: 14px; text-decoration: none; isolation: isolate; }
+  .window + .window { margin-top: 16px; }
+  .who { position: absolute; right: 5%; bottom: 0; width: 44%; height: 96%; object-fit: contain; object-position: 50% 100%; transition: translate .25s; }
+  .window:hover .who { translate: 0 -8px; }
+  span { position: absolute; left: clamp(20px, 4vw, 56px); top: clamp(24px, 5vw, 72px); width: min(38%, 360px); }
+  strong { display: block; margin-bottom: 8px; font-size: clamp(2.6rem, 1.6rem + 3.4vw, 5rem); line-height: 1; letter-spacing: -.04em; }
+  @media (max-width: 700px) {
+    .window { --x: 50%; --y: 58%; --size: 70%; height: 460px; }
+    .who { right: 6%; width: 88%; height: 72%; } span { width: auto; right: 20px; }
+  }
+</style>

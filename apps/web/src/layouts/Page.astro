@@ -1,0 +1,48 @@
+---
+import '@fontsource-variable/red-hat-display/wght.css';
+import '../styles/global.css';
+import { SITE_NAME } from '../data/site';
+
+interface Props { title: string; description: string; image?: string; schema?: object; hidden?: boolean; opening?: boolean }
+const { title, description, image = '/art/rowan.png', schema, hidden, opening } = Astro.props;
+const address = new URL(Astro.url.pathname, Astro.site);
+const picture = new URL(image, Astro.site);
+---
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={address} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#17183d" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={address} />
+    <meta property="og:image" content={picture} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />}
+  </head>
+  <body class:list={{ over: opening }}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="page top">
+      <a class="logo" href="/">{SITE_NAME}</a>
+      <nav aria-label="Main">
+        <a href="/characters/">Characters</a>
+        <a href="/#download">Download</a>
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="page">
+      <span>Original characters, drawn for this project.</span>
+      <a href="/privacy/">Privacy</a>
+    </footer>
+  </body>
+</html>

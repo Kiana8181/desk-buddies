@@ -1,0 +1,17 @@
+{
+  "name": "desk-buddies",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test packages/engine/*.test.js apps/desktop/*.test.js",
+    "desktop": "node apps/desktop/start.js"
+  },
+  "main": "apps/desktop/main.js",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1",
+    "uiohook-napi": "^1.5.5"
+  }
+}

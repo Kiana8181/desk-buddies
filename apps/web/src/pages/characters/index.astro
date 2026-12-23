@@ -1,0 +1,16 @@
+---
+import Page from '../../layouts/Page.astro';
+import Roster from '../../components/Roster.astro';
+---
+<Page title="Characters | Desk Buddies" description="See every Desk Buddy by category, step into its world and try it live in your browser.">
+  <div class="page">
+    <h1>Characters</h1>
+    <p>Open one to type with it.</p>
+    <Roster />
+  </div>
+</Page>
+
+<style>
+  div { padding-block: clamp(32px, 5vw, 72px) 110px; }
+  h1 + p { margin: 14px 0 44px; color: var(--soft); }
+</style>

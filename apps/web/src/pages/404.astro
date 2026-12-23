@@ -1,0 +1,11 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page title="Page not found | Desk Buddies" description="This page does not exist." hidden>
+  <div class="page">
+    <h1>This page doesn't exist</h1>
+    <p>The address may be mistyped, or the page has moved.</p>
+    <a class="button" href="/characters/">See the characters</a>
+  </div>
+</Page>
+<style> div { display: grid; justify-items: start; gap: 24px; padding-block: clamp(36px, 6vw, 84px) 160px; } </style>

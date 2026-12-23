@@ -1,0 +1,11 @@
+---
+// The painted background of one character. Position of the light comes from --x, --y and --size.
+import type { CollectionEntry } from 'astro:content';
+interface Props { character: CollectionEntry<'characters'>; hidden?: boolean; lazy?: boolean }
+const { character: { id, data: { scene } }, hidden, lazy } = Astro.props;
+const [near, mid, far] = scene.sky;
+---
+<div class:list={['world', { away: hidden }]} data-world={id} aria-hidden="true"
+  style={`--sky-near: ${near}; --sky-mid: ${mid}; --sky-far: ${far}; --glow: ${scene.light}`}>
+  <img src={`/scenes/${id}.svg`} alt="" loading={lazy ? 'lazy' : 'eager'} />
+</div>

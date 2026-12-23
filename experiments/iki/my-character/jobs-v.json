@@ -1,0 +1,1 @@
+[{"tool":"view_illustration_grid","args":{"imagePath":"my-character/picture.png","outputPath":"my-character/grid/collar.png","crop":{"x":310,"y":750,"w":480,"h":190},"zoom":3,"step":20}}]

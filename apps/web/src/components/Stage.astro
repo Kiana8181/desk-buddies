@@ -1,0 +1,136 @@
+---
+// The opening: one live character in its own world, and small portraits to change who it is.
+// With `live` the portraits swap the scene in place; otherwise (or without JavaScript) they are links.
+import { getCollection, type CollectionEntry } from 'astro:content';
+import World from './World.astro';
+import { CATEGORIES } from '../data/site';
+import { buddyMarkup } from '../../../../packages/engine/player.js';
+interface Props { character: CollectionEntry<'characters'>; live?: boolean }
+const { character, live } = Astro.props;
+const order = Object.keys(CATEGORIES);
+const all = (await getCollection('characters')).sort((a, b) => order.indexOf(a.data.category) - order.indexOf(b.data.category));
+const shown = live ? all : [character];
+const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, desk: c.data.desk, ground: c.data.scene.ground }]));
+---
+<section class="stage page" data-id={character.id} data-cast={JSON.stringify(cast)} style={`--ground: ${character.data.scene.ground}`}>
+  {shown.map((c) => <World character={c} hidden={c.id !== character.id} />)}
+  <div class="figure" set:html={buddyMarkup(character.data, `/models/${character.id}.webp`)} />
+  <div class="words">
+    <slot />
+    <p class="try"><span class="desktop">Start typing and watch <span data-name>{character.data.name}</span>.</span>
+      <label class="touch">Type to <span data-name>{character.data.name}</span> <input type="text" autocomplete="off" /></label></p>
+  </div>
+  {all.length > 1 && <nav class="pick" aria-label="Choose a character">
+    {all.map((c) => (
+      <a href={`/characters/${c.id}/`} data-pick={live ? c.id : undefined} aria-current={c.id === character.id ? 'true' : undefined} style={`--sky: ${c.data.scene.sky[1]}`}>
+        <img src={`/art/${c.id}.webp`} alt={c.data.name} width="920" height="1062" />
+      </a>
+    ))}
+  </nav>}
+</section>
+
+<script>
+  import { buddyMarkup, createPlayer } from '../../../../packages/engine/player.js';
+  import { connectBrowser } from '../../../../packages/engine/browser.js';
+
+  const stage = document.querySelector<HTMLElement>('.stage')!;
+  const figure = stage.querySelector<HTMLElement>('.figure')!;
+  const cast = JSON.parse(stage.dataset.cast!);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wake = (id: string) => createPlayer(figure, cast[id], { model: `/models/${id}.json`, calm });
+
+  let player = wake(stage.dataset.id!);
+  // Page events always go to whoever is on stage right now.
+  connectBrowser({ send: (event: object) => player.send(event) });
+
+  // A page may offer a landing place further down. On wide screens the live buddy
+  // shrinks and travels there as you scroll, and goes back when you scroll up.
+  const landing = document.querySelector<HTMLElement>('[data-landing]');
+  if (landing) {
+    const wide = matchMedia('(min-width: 861px)');
+    let from = { x: 0, y: 0, w: 1 }, to = { x: 0, y: 0, w: 1 }, arrive = 1;
+    let shown = -1, frame = 0;
+
+    const draw = () => {
+      frame = 0;
+      if (!wide.matches) { figure.style.transform = ''; shown = -1; return; }
+      const goal = Math.min(1, Math.max(0, scrollY / arrive));
+      if (calm) shown = goal < 0.5 ? 0 : 1; // no travelling for people who asked for less motion
+      else if (shown < 0) shown = goal;
+      else shown += (goal - shown) * 0.2; // glide, so a mouse wheel does not make it jump
+      if (Math.abs(goal - shown) < 0.001) shown = goal;
+      const t = shown * shown * (3 - 2 * shown);
+      const mix = (a: number, b: number) => a + (b - a) * t;
+      figure.style.transform = `translate(${mix(0, to.x - from.x)}px, ${mix(0, to.y - from.y)}px) scale(${mix(1, to.w / from.w)})`;
+      if (!calm && shown !== goal) frame = requestAnimationFrame(draw);
+    };
+    const wakeUp = () => { frame ||= requestAnimationFrame(draw); };
+
+    // Both places are measured in page coordinates, so they only change with the layout.
+    const measure = () => {
+      const s = stage.getBoundingClientRect(), l = landing.getBoundingClientRect();
+      from = { x: s.left + figure.offsetLeft, y: s.top + scrollY + figure.offsetTop, w: figure.offsetWidth };
+      to = { x: l.left, y: l.top + scrollY, w: l.width || 1 };
+      const end = document.documentElement.scrollHeight - innerHeight;
+      arrive = Math.max(1, Math.min(end, to.y + l.height - innerHeight * 0.86));
+      wakeUp();
+    };
+    new ResizeObserver(measure).observe(document.body);
+    addEventListener('resize', measure);
+    addEventListener('scroll', wakeUp, { passive: true });
+    landing.classList.add('ready');
+    measure();
+  }
+
+  let wanted = stage.dataset.id!;
+  const show = (id: string) => {
+    wanted = id;
+    player.destroy();
+    figure.innerHTML = buddyMarkup(cast[id], `/models/${id}.webp`); // our own files only
+    player = wake(id);
+    stage.dataset.id = id;
+    stage.style.setProperty('--ground', cast[id].ground);
+    stage.querySelectorAll<HTMLElement>('[data-world]').forEach((w) => w.classList.toggle('away', w.dataset.world !== id));
+    document.querySelectorAll('[data-name]').forEach((n) => { n.textContent = cast[id].name; });
+    document.querySelectorAll<HTMLImageElement>('[data-follow]').forEach((i) => { i.src = `/art/${id}.webp`; });
+    stage.querySelectorAll<HTMLElement>('[data-pick]').forEach((a) => {
+      if (a.dataset.pick === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+  };
+  stage.querySelectorAll<HTMLAnchorElement>('[data-pick]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // still a normal link for a new tab
+    e.preventDefault();
+    if (a.dataset.pick !== wanted) show(a.dataset.pick!);
+  }));
+</script>
+
+<style>
+  .stage {
+    --w: min(50vw, 77svh, 800px); --right: max(3vw, calc(50vw - 680px));
+    --x: calc(100% - var(--right) - var(--w) / 2); --y: calc(100% - var(--w) * .78); --size: calc(var(--w) * .86);
+    position: relative; isolation: isolate; height: 100svh; min-height: 620px; max-height: 1080px; background: var(--ground);
+  }
+  .stage :global(.world) { transition: opacity .5s; } .stage :global(.away) { opacity: 0; }
+  .figure { position: absolute; z-index: 4; right: var(--right); bottom: -1px; width: var(--w); pointer-events: none; transform-origin: 0 0; }
+  .figure :global(svg) { display: block; width: 100%; height: 100%; }
+  .words { position: relative; z-index: 2; width: min(500px, 40vw); padding-top: clamp(120px, 21vh, 230px); }
+  .words :global(h1 span) { display: block; font-size: clamp(4.4rem, 2.4rem + 6vw, 8rem); line-height: .98; letter-spacing: -.045em; }
+  .words :global(h1 + p) { margin-top: 20px; }
+  .try { margin-top: 24px; font-weight: 700; }
+  .touch { display: none; }
+  .pick { position: absolute; z-index: 3; bottom: 36px; display: flex; gap: 14px; }
+  .pick a { display: grid; place-items: end center; width: 104px; height: 104px; border-radius: 12px; overflow: hidden; background: var(--sky); box-shadow: 0 0 0 1px #fff5; }
+  .pick a:hover { box-shadow: 0 0 0 2px #fff; } .pick [aria-current] { box-shadow: 0 0 0 4px var(--light); }
+  .pick img { display: block; width: 100%; height: auto; }
+  @media (max-width: 860px) {
+    .stage { --w: min(88vw, 47svh, 500px); --right: calc(50% - var(--w) / 2); min-height: 700px; }
+    .words { width: auto; max-width: 560px; padding-top: 88px; }
+    .words :global(h1) { font-size: 1.9rem; } .words :global(h1 span) { font-size: 4rem; } .words :global(h1 + p) { margin-top: 12px; font-size: 1.02rem; line-height: 1.45; }
+    .try { margin-top: 14px; }
+    .pick { bottom: auto; right: var(--gutter); top: 90px; gap: 8px; } .pick a { width: 56px; height: 56px; border-radius: 9px; }
+  }
+  @media (hover: none), (max-width: 860px) {
+    .desktop { display: none; } .touch { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+    input { flex: 1; min-width: 0; max-width: 220px; border: 0; border-bottom: 2px solid #fff; border-radius: 0; background: none; color: inherit; font: inherit; padding: 2px; }
+  }
+</style>
