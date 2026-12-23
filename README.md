@@ -9,6 +9,8 @@ Status: the website and a first desktop build work. The website builds an instal
     pnpm install && pnpm desktop   # the desktop buddy
     npm test                 # engine tests, no dependencies to install
 
+On a server: copy `.env.example` to `.env`, write your domain in it and run the first command with `-d`. It gets its own HTTPS certificate. Details: `docs/06-deploy.md` (Persian).
+
 - `packages/engine`: state and animation, shared by the website and the desktop app
 - `apps/desktop`: the Electron app
 - `apps/web`: the Astro website

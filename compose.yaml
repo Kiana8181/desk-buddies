@@ -1,5 +1,5 @@
 # docker compose up --build        -> website on http://localhost:8080
-# On the server: SITE_URL=https://your-domain docker compose up --build -d
+# On a server: copy .env.example to .env, write your domain in it, then docker compose up --build -d
 # The desktop app itself never runs in Docker: a container has no access to your screen or keyboard.
 services:
   web:
@@ -12,6 +12,20 @@ services:
     restart: unless-stopped
     networks: [default, inside]
 
+  # The front door on a server: gets and renews the HTTPS certificate by itself and passes visitors on to the
+  # website. It only starts with COMPOSE_PROFILES=server, so at home nothing changes.
+  https:
+    image: caddy:2-alpine
+    profiles: [server]
+    command: caddy reverse-proxy --from ${SITE_URL:-https://localhost} --to web:80
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["certificates:/data"]
+    read_only: true
+    tmpfs: ["/config"]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    restart: unless-stopped
+
   # Builds the installer of one character when somebody clicks Download. Only the website can reach it,
   # and it cannot reach the internet.
   installer:
@@ -19,6 +33,8 @@ services:
       context: .
       dockerfile: apps/installer/Dockerfile
     networks: [inside]
+    environment:
+      KEEP_MB: ${KEEP_MB:-2000}   # room for finished installers; the ones unused for longest go first
     volumes: ["installers:/work"]
     read_only: true
     tmpfs: ["/tmp"]
@@ -32,3 +48,4 @@ networks:
     internal: true
 volumes:
   installers:
+  certificates:
