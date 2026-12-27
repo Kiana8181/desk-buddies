@@ -1,0 +1,105 @@
+# Builds the four installers once, without a screen, and then tries each one on its own kind of computer.
+name: Packages
+on:
+  workflow_call:
+    inputs:
+      catalog: { type: string, required: true }
+      signed: { type: boolean, default: false }
+    secrets:
+      MAC_P12_BASE64: { required: false }
+      MAC_P12_PASSWORD: { required: false }
+      NOTARY_KEY_JSON: { required: false }
+      WINDOWS_P12_BASE64: { required: false }
+      WINDOWS_P12_PASSWORD: { required: false }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Put the certificates in files, if there are any
+        env:
+          SIGNED: ${{ inputs.signed }}
+          MAC_P12: ${{ secrets.MAC_P12_BASE64 }}
+          MAC_P12_PASSWORD: ${{ secrets.MAC_P12_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY_JSON }}
+          WINDOWS_P12: ${{ secrets.WINDOWS_P12_BASE64 }}
+          WINDOWS_P12_PASSWORD: ${{ secrets.WINDOWS_P12_PASSWORD }}
+        run: |
+          umask 077; mkdir "$RUNNER_TEMP/keys"; cd "$RUNNER_TEMP/keys"
+          touch mac_p12 mac_p12_password notary_key windows_p12 windows_p12_password
+          if [ "$SIGNED" = true ]; then
+            printf %s "$MAC_P12" | base64 -d > mac_p12; printf %s "$MAC_P12_PASSWORD" > mac_p12_password
+            printf %s "$NOTARY_KEY" > notary_key
+            printf %s "$WINDOWS_P12" | base64 -d > windows_p12; printf %s "$WINDOWS_P12_PASSWORD" > windows_p12_password
+          fi
+          for key in *; do [ -s "$key" ] && echo "have $key" || echo "no $key"; done
+      - name: Build
+        env: { CATALOG: "${{ inputs.catalog }}" }
+        run: |
+          secrets=()
+          for key in mac_p12 mac_p12_password notary_key windows_p12 windows_p12_password; do secrets+=(--secret "id=$key,src=$RUNNER_TEMP/keys/$key"); done
+          docker buildx build -f apps/installer/Dockerfile --build-arg CATALOG_URL="$CATALOG" --output build/installers "${secrets[@]}" .
+      - name: Remove the certificates
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - run: cd build/installers && sha256sum -- * | tee SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with: { name: installers, path: build/installers, if-no-files-found: error, compression-level: 0 }
+
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
+        include:
+          # This virtual Mac has no WebGL 2 of its own. The app then keeps the still picture.
+          - { os: macos-15-intel, no_webgl: "1" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1, TEST_FLAGS: --enable-unsafe-swiftshader, WEBGL_MAY_BE_MISSING: "${{ matrix.no_webgl }}" }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { version: 10 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npm run packs
+      - uses: actions/download-artifact@v8
+        with: { name: installers, path: installers }
+      - name: Install on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb xdotool openbox ./installers/*.deb
+          echo "DESK_BUDDIES_APP=/opt/desk-buddies/desk-buddies" >> "$GITHUB_ENV"
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -Wait (Get-Item installers/*.exe) -ArgumentList '/S'
+          $app = "$env:LOCALAPPDATA\Programs\desk-buddies\Desk Buddies.exe"
+          if (!(Test-Path $app)) { throw "not installed" }
+          if (!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Desk Buddies.lnk")) { throw "not in the Start menu" }
+          "DESK_BUDDIES_APP=$app" >> $env:GITHUB_ENV
+      - name: Install on macOS
+        if: runner.os == 'macOS'
+        run: |
+          zip=$([ "$(uname -m)" = arm64 ] && echo installers/*apple-silicon.zip || echo installers/*intel.zip)
+          ditto -xk "$zip" /Applications && codesign --verify --deep --strict "/Applications/Desk Buddies.app"
+          echo "DESK_BUDDIES_APP=/Applications/Desk Buddies.app/Contents/MacOS/desk-buddies" >> "$GITHUB_ENV"
+      - name: Use the app
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1440x900x24" sh -c 'openbox & sleep 1; npm run test:desktop && npm run test:hook'
+          else npm run test:desktop; fi
+      - name: Uninstall on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process -Wait "$env:LOCALAPPDATA\Programs\desk-buddies\uninstall.exe" -ArgumentList '/S'
+          Start-Sleep 10
+          if (Test-Path "$env:LOCALAPPDATA\Programs\desk-buddies\resources") { throw "still there" }

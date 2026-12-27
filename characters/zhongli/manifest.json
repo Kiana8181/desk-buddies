@@ -1,22 +1,17 @@
 {
   "id": "zhongli",
+  "version": "1.0.0",
+  "runtime": 1,
   "name": "Zhongli",
+  "role": "The harbour storyteller",
   "tagline": "A calm, well-read gentleman who keeps you company while you type.",
   "category": "genshin",
+  "about": "A calm, well-read companion who knows the history of every stone in the harbour. Brew a cup of tea and work at your own pace.",
   "model": "model.iki",
   "picture": "picture.webp",
-  "theme": "#6b4a2b",
-  "about": "Zhongli knows the history of every stone in the harbour and the right way to brew every tea, yet somehow never has his wallet with him. He is in no hurry at all, so take your time: he will sit with you until the work is done.",
-  "reactions": [
-    "Types on a real little keyboard when you do",
-    "Follows your cursor with both eyes and a mouse",
-    "Laughs when you type fast",
-    "Holds on to the desk while waiting, then falls asleep"
-  ],
   "scene": {
-    "sky": ["#f0c98a", "#b8763f", "#3d2a2c"],
-    "light": "#fff0c4",
-    "ground": "#1f1717"
+    "sky": ["#f0c98a", "#bb8455", "#4b3034"],
+    "light": "#ffe1a3"
   },
   "desk": {
     "accent": "#c69a60",

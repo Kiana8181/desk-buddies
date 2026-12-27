@@ -1,0 +1,5 @@
+---
+import { icon } from '../../../../packages/design/icons.js';
+const { name } = Astro.props as { name: string };
+---
+<Fragment set:html={icon(name)} />

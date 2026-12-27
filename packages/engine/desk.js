@@ -1,7 +1,7 @@
 // The desk every character shares: a keyboard with real separate keys, a mouse and two hands.
 // The character's manifest supplies the desk accent, the clothes' colours, and where the sleeves are sewn on.
 // It never learns WHICH key you pressed. Each press picks a random key here, just for looks.
-import { canSkipFrame, createState, reduce, tick, moodOf } from './state.js';
+import { createState, reduce, restBetweenFrames, tick, moodOf } from './state.js';
 import { deskArt } from './desk-art.js';
 
 const INK = '#1d2036';
@@ -65,7 +65,7 @@ export function armPaths(name, [outer, middle, inner], x, y) {
     Mouth: `M${P(h1)}Q${P(high)} ${P(h2)}`,
     Trim: `M${P(on(long - 9, open / 2 - 7))}Q${P(on(long - open * 0.12 - 9, 0))} ${P(on(long - 9, -open / 2 + 7))}`,
     Fore: `M${q(s0, 21)}L${q(wrist, 17)}L${q(wrist, -17)}L${q(s0, -21)}z`,
-    hand: `translate(${x} ${y}) rotate(${lean})`,
+    hand: `translate(${x} ${y}) rotate(${+lean.toFixed(2)})`,
   };
 }
 
@@ -85,24 +85,30 @@ ${arm('mouse', colors, mouse)}<g data-p="mouseHand" transform="${mouse.hand}">${
 </g></svg>`;
 }
 
-// svg: an element made from deskMarkup(). seams: the same ones it was drawn with.
+// svg: an element made from deskMarkup(). seams: the same ones it was drawn with. player.js calls draw(now).
 export function createDesk(svg, { seams, reach }) {
   const { HOME, MOUSE, keys: used, aim } = handsOf(reach);
   const p = {}; for (const el of svg.querySelectorAll('[data-p]')) p[el.dataset.p] = el;
-  let state = createState(performance.now()), last = performance.now(), frame = 0, key = used[0], glow = 0, press = 0, lastKey = -1e9, away = false;
+  let state = createState(performance.now()), last = performance.now(), key = used[0], glow = 0, press = 0, lastKey = -1e9, away = false;
   const at = { x: HOME.x, y: HOME.y, mx: 0, my: 0 };
 
   let sewn = Object.fromEntries(Object.entries(seams).map(([n, points]) => [n, points.map((v) => () => v)]));
 
+  // Any change makes the browser paint the desk again, so a value that stays the same is not written.
+  const written = new Map();
+  const changed = (what, value) => written.get(what) !== value && written.set(what, value);
+  const attribute = (part, name, value) => { if (changed(`${part} ${name}`, value)) p[part].setAttribute(name, value); };
+  const style = (part, name, value) => { if (changed(`${part} ${name}`, value)) p[part].style[name] = value; };
+  const round = (n) => Math.round(n * 10) / 10; // a tenth of a drawing unit is less than a pixel, also on a sharp screen
+
   const place = (name, x, y) => {
-    const { hand: transform, ...paths } = armPaths(name, sewn[name].map((where) => where()), x, y);
-    for (const part in paths) p[name + part].setAttribute('d', paths[part]);
-    p[name + 'Hand'].setAttribute('transform', transform);
+    const { hand: transform, ...paths } = armPaths(name, sewn[name].map((where) => where()), round(x), round(y));
+    for (const part in paths) attribute(name + part, 'd', paths[part]);
+    attribute(name + 'Hand', 'transform', transform);
   };
   function draw(now) {
-    if (canSkipFrame(state, now, last)) { frame = requestAnimationFrame(draw); return; }
     const tapped = lastKey >= last; // a quick press and release can both arrive between frames
-    const dt = Math.min((now - last) / 1000, 0.1); last = now;
+    const dt = Math.min((now - last) / 1000, 0.15); last = now;
     state = tick(state, dt);
     const down = state.heldKeys > 0;
     press = down || tapped ? 1 : Math.max(0, press - dt / 0.09);
@@ -110,18 +116,18 @@ export function createDesk(svg, { seams, reach }) {
     const target = press > 0 ? { x: aim(key), y: key.y + 7 } : typing ? { x: at.x, y: key.y - 12 } : HOME;
     at.x = approach(at.x, target.x, typing ? 40 : 14, dt); at.y = approach(at.y, target.y, typing ? 46 : 14, dt);
     if (typing) away = true; else if (Math.hypot(at.x - HOME.x, at.y - HOME.y) < 7) away = false; // the hand travels back to the edge, then slips under
-    p.typing.style.display = away ? '' : 'none'; p.grip.style.display = away ? 'none' : '';
+    style('typing', 'display', away ? '' : 'none'); style('grip', 'display', away ? 'none' : '');
     at.mx = approach(at.mx, state.pointer.x * 40, 18, dt); at.my = approach(at.my, state.pointer.y * 13, 18, dt);
     glow = press > 0 ? 1 : approach(glow, 0, 9, dt);
-    p.lit.style.opacity = glow;
-    p.mouse.setAttribute('transform', `translate(${MOUSE.x + at.mx} ${MOUSE.y + at.my})`);
-    place('type', at.x, at.y);
+    style('lit', 'opacity', Math.round(glow * 100) / 100);
+    attribute('mouse', 'transform', `translate(${round(MOUSE.x + at.mx)} ${round(MOUSE.y + at.my)})`);
+    if (away) place('type', at.x, at.y); // under the desk nobody sees the typing arm
     place('mouse', MOUSE.x + at.mx, MOUSE.y + at.my - 6 + (state.buttonDown ? 6 : 0));
-    p.zzz.style.display = moodOf(state, now) === 'sleepy' ? '' : 'none';
-    frame = requestAnimationFrame(draw);
+    style('zzz', 'display', moodOf(state, now) === 'sleepy' ? '' : 'none');
   }
-  frame = requestAnimationFrame(draw);
   return {
+    draw,
+    rest: (now) => restBetweenFrames(state, now),
     send(event) {
       if (event.type === 'keyDown') {
         let next; do next = used[Math.floor(Math.random() * used.length)]; while (next === key);
@@ -133,6 +139,5 @@ export function createDesk(svg, { seams, reach }) {
     },
     sew(follow) { sewn = Object.fromEntries(Object.entries(seams).map(([n, points]) => [n, points.map(follow)])); },
     inspect: () => ({ ...state, mood: moodOf(state, performance.now()) }),
-    destroy: () => cancelAnimationFrame(frame),
   };
 }

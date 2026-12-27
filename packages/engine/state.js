@@ -3,6 +3,7 @@
 
 export const SLEEP_AFTER_MS = 8000;
 export const HAPPY_ABOVE = 0.6;
+const SETTLED_AFTER_MS = 1500; // the hands need about this long to come to rest
 const ENERGY_PER_KEY = 0.08;
 const ENERGY_LOSS_PER_SECOND = 0.12;
 
@@ -50,10 +51,12 @@ export function tick(state, dt) {
   return { ...state, energy: clamp(state.energy - ENERGY_LOSS_PER_SECOND * dt, 0, 1) };
 }
 
-// Breathing looks the same at 20 pictures a second, and an app that is always open should
-// use little power. So after a moment without input, most frames can be skipped.
-export function canSkipFrame(state, now, lastDrawn) {
-  return state.heldKeys === 0 && now - state.lastActivity > 1500 && now - lastDrawn < 45;
+// How long the picture may stay as it is, in milliseconds. 0 means "draw with every refresh of the screen".
+// Slow breathing looks the same at 20 pictures a second, and in deep sleep 10 are enough.
+export function restBetweenFrames(state, now) {
+  const quiet = now - state.lastActivity;
+  if (state.heldKeys > 0 || quiet <= SETTLED_AFTER_MS) return 0;
+  return quiet > SLEEP_AFTER_MS + SETTLED_AFTER_MS ? 100 : 50;
 }
 
 export function moodOf(state, now) {

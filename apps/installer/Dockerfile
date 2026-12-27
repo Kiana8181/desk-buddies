@@ -1,4 +1,6 @@
-# The service that builds installers on demand. Its image holds the app for every system, without a character.
+# Builds the finished installers for a release. Used in CI and on your own computer, never on the web server:
+#   docker build -f apps/installer/Dockerfile --build-arg CATALOG_URL=https://example.com/catalog/v1/catalog.json --output build/installers .
+# It needs no screen, because nothing of the app is started here.
 # Every download below is pinned by its checksum: a changed file stops the build.
 FROM scratch AS electron
 ADD --checksum=sha256:995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3 https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip /win32-x64.zip
@@ -15,34 +17,35 @@ ARG TARGETARCH
 FROM signer-${TARGETARCH} AS signer
 
 FROM node:24-trixie-slim AS tools
-RUN apt-get update && apt-get install -y --no-install-recommends nsis && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends nsis osslsigncode unzip zip && rm -rf /var/lib/apt/lists/*
 COPY --from=signer /signer.tar.gz /tmp/
 RUN tar -xzf /tmp/signer.tar.gz -C /usr/local/bin --strip-components=1 --wildcards '*/rcodesign' && rm /tmp/signer.tar.gz && rcodesign --version
 WORKDIR /repo/apps/installer
 COPY apps/installer/package.json apps/installer/package-lock.json ./
 # --force: the parts for macOS are installed on Linux on purpose, they are only copied.
 RUN npm ci --force --ignore-scripts --no-audit --no-fund
-
-FROM tools AS base
-RUN apt-get update && apt-get install -y --no-install-recommends unzip zip
+COPY pnpm-workspace.yaml /repo/
+COPY tools/root.js /repo/tools/
 COPY apps/desktop /repo/apps/desktop
 COPY packages /repo/packages
-COPY apps/installer/prepare.js apps/installer/identity.js ./
-COPY apps/installer/windows/payload.nsi windows/
-RUN --mount=from=electron,target=/electron node prepare.js /electron /base linux
-RUN --mount=from=electron,target=/electron node prepare.js /electron /base windows
-RUN --mount=from=electron,target=/electron node prepare.js /electron /base mac-arm64
-RUN --mount=from=electron,target=/electron node prepare.js /electron /base mac-x64
-RUN head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /base/id
-
-FROM tools
-COPY --from=base /base /base
 COPY apps/installer ./
-COPY characters /repo/characters
-RUN mkdir /work && chown node:node /work
-USER node
-ENV NODE_ENV=production HOME=/tmp
-VOLUME /work
-EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"
-CMD ["node", "server.js"]
+# Where every installed app looks for characters. It has to be the real address, so there is no default.
+ARG CATALOG_URL
+ENV CATALOG_URL=$CATALOG_URL
+# The certificates are optional. Without them the installers are complete, but the systems warn before the first start.
+ENV MAC_P12=/run/secrets/mac_p12 MAC_P12_PASSWORD_FILE=/run/secrets/mac_p12_password NOTARY_KEY=/run/secrets/notary_key WINDOWS_P12=/run/secrets/windows_p12 WINDOWS_P12_PASSWORD_FILE=/run/secrets/windows_p12_password
+
+FROM tools AS linux
+RUN --mount=from=electron,target=/electron node build.js linux /electron /out
+FROM tools AS windows
+RUN --mount=from=electron,target=/electron --mount=type=secret,id=windows_p12 --mount=type=secret,id=windows_p12_password node build.js windows /electron /out
+FROM tools AS mac-arm64
+RUN --mount=from=electron,target=/electron --mount=type=secret,id=mac_p12 --mount=type=secret,id=mac_p12_password --mount=type=secret,id=notary_key node build.js mac-arm64 /electron /out
+FROM tools AS mac-x64
+RUN --mount=from=electron,target=/electron --mount=type=secret,id=mac_p12 --mount=type=secret,id=mac_p12_password --mount=type=secret,id=notary_key node build.js mac-x64 /electron /out
+
+FROM scratch
+COPY --from=linux /out /
+COPY --from=windows /out /
+COPY --from=mac-arm64 /out /
+COPY --from=mac-x64 /out /

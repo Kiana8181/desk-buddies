@@ -1,16 +1,12 @@
 ---
-import { getCollection, type CollectionEntry } from 'astro:content';
 import Page from '../../layouts/Page.astro';
+import Icon from '../../components/Icon.astro';
 import Stage from '../../components/Stage.astro';
-import Downloads from '../../components/Downloads.astro';
-import { CATEGORIES } from '../../data/site';
+import { characters, type Character } from '../../data/characters';
 
-export async function getStaticPaths() {
-  return (await getCollection('characters')).map((character) => ({ params: { id: character.id }, props: { character } }));
-}
-const { character } = Astro.props as { character: CollectionEntry<'characters'> };
-const neighbours = (await getCollection('characters')).filter((c) => c.data.category === character.data.category && c.id !== character.id);
-const { name, tagline, about, reactions, category } = character.data;
+export const getStaticPaths = () => characters.map((character) => ({ params: { id: character.id }, props: { character } }));
+const { character } = Astro.props as { character: Character };
+const { id, name, role, about, tagline, art } = character;
 const schema = {
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: [
@@ -19,29 +15,22 @@ const schema = {
   ],
 };
 ---
-<Page title={`${name}, a desktop buddy | Desk Buddies`} description={tagline} image={`/art/${character.id}.png`} schema={schema} opening download>
-  <Stage character={character}>
-    <h1><span>{name}</span></h1>
-    <p>{about}</p>
-  </Stage>
-  <section class="page section habits">
-    <div>
-      <h2>What {name} does</h2>
-      <div class="landing" data-landing aria-hidden="true"></div>
-      <p>{neighbours.length ? <a href={`/characters/#${category}`}>More in {CATEGORIES[category].name}</a> : <a href="/characters/">All characters</a>}</p>
+<Page title={`${name}, a desktop buddy | Desk Buddies`} description={tagline} image={art.social} schema={schema}>
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/characters/">Characters</a> <span aria-hidden="true">/</span> <span aria-current="page">{name}</span></nav>
+  <section class="profile">
+    <Stage character={character} live eager />
+    <div class="hero-copy">
+      <p class="eyebrow">{role}</p>
+      <h1>{name}</h1>
+      <p class="lead">{about}</p>
+      <div class="flow"><a class="btn primary" href={`desk-buddies://character/${id}`} data-find>Find in the desktop app <Icon name="external" /></a></div>
+      <p class="finding" role="status" hidden>Nothing opened? Install the app first, then find {name} in its library. <a href="/#download">Get the app</a></p>
     </div>
-    <ul>{reactions.map((r) => <li>{r}</li>)}</ul>
   </section>
-  <Downloads character={character} />
+  <div class="reactions">
+    <div class="reaction"><Icon name="keyboard" /><div><strong>Types along</strong> Reacts to your keystrokes.</div></div>
+    <div class="reaction"><Icon name="mouse" /><div><strong>Follows your cursor</strong> Watches and moves their mouse.</div></div>
+    <div class="reaction"><Icon name="moon" /><div><strong>Dozes off</strong> Rests while you’re away.</div></div>
+  </div>
 </Page>
-
-<style>
-  .habits { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(28px, 5vw, 80px); }
-  /* Kept empty on purpose: the live buddy from the top of the page lands here (Stage.astro). */
-  .landing { display: none; }
-  @media (min-width: 861px) { .landing.ready { display: block; width: min(100%, 340px); aspect-ratio: 920 / 1062; margin-top: 20px; } }
-  .habits p { margin-top: 16px; color: var(--soft); }
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { padding-block: 16px; border-top: 1px solid var(--line); font-size: 1.25rem; font-weight: 600; }
-  @media (max-width: 860px) { .habits { grid-template-columns: minmax(0, 1fr); } }
-</style>
+<script>import '../../scripts/find.ts';</script>

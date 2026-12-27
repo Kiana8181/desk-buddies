@@ -1,22 +1,17 @@
 {
   "id": "maomao",
+  "version": "1.0.0",
+  "runtime": 1,
   "name": "Maomao",
+  "role": "The palace apothecary",
   "tagline": "A curious palace apothecary who keeps you company while you type.",
   "category": "anime",
+  "about": "An inquisitive palace apothecary who prefers dried herbs to small talk. Your desk is quiet, the light is good, and the palace can wait.",
   "model": "model.iki",
   "picture": "picture.webp",
-  "theme": "#3f5f52",
-  "about": "Maomao would rather be sorting dried herbs and testing rare poisons than making small talk. Your desk is quiet, the light is good, and nobody from the rear palace has asked for a remedy yet, so this seems like a fine place to spend the evening.",
-  "reactions": [
-    "Types on a real little keyboard when you do",
-    "Follows your cursor with both eyes and a mouse",
-    "Laughs when you type fast",
-    "Holds on to the desk while waiting, then falls asleep"
-  ],
   "scene": {
-    "sky": ["#e9c9a0", "#b98a7a", "#4a4a5e"],
-    "light": "#fbe7b8",
-    "ground": "#1d2a28"
+    "sky": ["#e9c9a0", "#a77976", "#3e394d"],
+    "light": "#f9d9a1"
   },
   "desk": {
     "accent": "#6ea8a1",

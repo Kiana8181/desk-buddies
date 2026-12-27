@@ -1,6 +1,5 @@
 // The body: an Iki model that acts on the engine's state.
 // `buddy.inspect()` tells us that state; the desk and hands are drawn by desk.js.
-import { canSkipFrame } from './state.js';
 import { IkiPlayer, IkiMotion, landParts } from './vendor/iki-engine.js';
 import { loadIkiModel } from './vendor/iki-format.js';
 
@@ -38,15 +37,12 @@ export async function createIkiBody(canvas, url, buddy, { air = 1, calm = false 
   player.setView({ x: 0, y: 0, width: model.canvas.width * air, height: model.canvas.height * air });
   const motion = new IkiMotion(model, (id) => player.getParameter(id), (id, v) => player.setParameter(id, v));
 
-  let mood = 'calm', sleep = 0, tap = 0, last = performance.now(), frame = 0;
-  const timing = { frames: 0, work: 0 };
+  let mood = 'calm', sleep = 0, tap = 0, last = performance.now();
 
   const add = (id, amount) => player.setParameter(id, player.getParameter(id) + amount); // only ids the idle rewrites every frame
   const draw = (now) => {
     const s = buddy.inspect();
-    if (canSkipFrame(s, now, last)) { frame = requestAnimationFrame(draw); return; }
-    const started = performance.now();
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const dt = Math.min((now - last) / 1000, 0.15);
     last = now;
     if (s.mood !== mood) {
       mood = s.mood;
@@ -62,9 +58,14 @@ export async function createIkiBody(canvas, url, buddy, { air = 1, calm = false 
     add('ParamAngleZ', 9 * sleep);
     for (const id of ['ParamEyeLOpen', 'ParamEyeROpen']) player.setParameter(id, player.getParameter(id) * (1 - sleep));
     player.renderFrame();
-    timing.frames++; timing.work += performance.now() - started;
-    frame = requestAnimationFrame(draw);
   };
-  frame = requestAnimationFrame(draw);
-  return { player, motion, timing, follow: followBody(model, player, air), destroy() { cancelAnimationFrame(frame); player.destroy(); } };
+  return {
+    draw,
+    follow: followBody(model, player, air),
+    destroy() {
+      player.destroy();
+      // A browser keeps only a few of these alive, so give this one back now and not whenever memory is tidied.
+      player.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
+  };
 }

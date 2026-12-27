@@ -1,0 +1,19 @@
+---
+import { SYSTEMS } from '../data/site';
+import Icon from './Icon.astro';
+---
+<section class="install" id="download"><div class="install-panel">
+  <div><h2>Get Desk Buddies</h2><p class="lead">Install the app once. Pick a buddy inside and download just that character.</p></div>
+  <div>
+    <ul class="platforms" aria-label="Desktop installers">
+      {SYSTEMS.map((s) => (
+        <li class="platform" data-detect={s.detect}>
+          <span class="platform-logo"><Icon name="monitor" /></span><div><strong>{s.name}</strong><small>{s.needs}</small></div>
+          <div class="flow">{s.files.map((f) => <a class:list={['btn', 'small', { primary: s.name === 'Windows' }]} href={f.url} data-next={s.next} aria-label={`Desk Buddies for ${s.name}, ${f.label}`}>{f.label}</a>)}</div>
+        </li>
+      ))}
+    </ul>
+    <p class="next" role="status" hidden></p>
+  </div>
+</div></section>
+<script>import '../scripts/download.ts';</script>
