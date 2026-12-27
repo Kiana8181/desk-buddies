@@ -47,7 +47,7 @@ async function setup(t, { before } = {}) {
     const app = await _electron.launch({ ...command, args: [...command.args, ...args] });
     running.add(app);
     const said = []; // what the pages wrote to their consoles
-    app.context().on('console', (m) => said.push(m.text()));
+    app.context().on('console', (m) => said.push(`${m.page()?.url().includes('overlay.html') ? 'buddy' : 'library'}: ${m.text()}`));
     app.context().setDefaultTimeout(10_000);
     app.on('close', () => running.delete(app));
     // Keep the newest tray menu where a test can click it.
@@ -106,8 +106,8 @@ test('install, show, switch, quit, and come back offline', async (t) => {
   const driver = await buddy.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); return gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) : null; });
   t.diagnostic(`Graphics: ${driver ?? 'no WebGL 2'}`);
   if (!driver && process.env.WEBGL_MAY_BE_MISSING) { // set only for a test computer known to have none: then the picture has to stay
-    await until(() => one.said.some((text) => text.includes('the still picture stays')), 'the fallback');
-    assert.equal(await buddy.evaluate(() => { const i = document.querySelector('img'); return i.naturalWidth > 0 && i.style.visibility !== 'hidden'; }), true);
+    await until(() => one.said.some((text) => /^buddy: .*the still picture stays/.test(text)), 'the fallback');
+    await until(() => buddy.evaluate(() => { const i = document.querySelector('img'); return i?.naturalWidth > 0 && i.style.visibility !== 'hidden'; }), 'the still picture');
   } else {
     // Without a graphics chip this can take a while.
     await until(alive, 'the moving model', 60_000).catch((error) => { throw new Error(`${error.message}. Graphics: ${driver}. The page said: ${one.said.join(' | ') || 'nothing'}`); });
