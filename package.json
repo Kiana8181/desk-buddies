@@ -13,7 +13,7 @@
     "thumbs": "node tools/packs/thumbs.js",
     "build": "npm run packs && pnpm --filter web build",
     "test": "node --test \"apps/**/*.test.js\" \"packages/**/*.test.js\" \"tools/**/*.test.js\"",
-    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=99 --test-coverage-branches=98 --test-coverage-functions=98 --test-coverage-include=\"apps/**/*.js\" --test-coverage-include=\"packages/**/*.js\" --test-coverage-include=\"tools/**/*.js\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-exclude=\"packages/engine/vendor/**\" \"apps/**/*.test.js\" \"packages/**/*.test.js\" \"tools/**/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=99 --test-coverage-branches=98 --test-coverage-functions=98 --test-coverage-include=\"apps/**/*.js\" --test-coverage-include=\"packages/**/*.js\" --test-coverage-include=\"tools/**/*.js\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-exclude=\"**/node_modules/**\" --test-coverage-exclude=\"packages/engine/vendor/**\" \"apps/**/*.test.js\" \"packages/**/*.test.js\" \"tools/**/*.test.js\"",
     "test:web": "node --test tests/e2e/website.test.js",
     "test:desktop": "node --test tests/e2e/desktop.test.js",
     "test:hook": "node --test tests/native/hook.test.js",
