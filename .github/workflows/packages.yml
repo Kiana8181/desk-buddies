@@ -54,9 +54,12 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel]
+        include:
+          # This virtual Mac has no WebGL 2 of its own. The app then keeps the still picture.
+          - { os: macos-15-intel, no_webgl: "1" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1, TEST_FLAGS: --enable-unsafe-swiftshader }
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1, TEST_FLAGS: --enable-unsafe-swiftshader, WEBGL_MAY_BE_MISSING: "${{ matrix.no_webgl }}" }
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v7

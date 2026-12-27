@@ -14,7 +14,7 @@ import { serve } from '../../tools/serve.js';
 
 const PACKAGED = process.env.DESK_BUDDIES_APP;
 const CDN = process.env.CDN_DIR || path.join(ROOT, 'build/cdn');
-const FLAGS = [...(process.platform === 'linux' ? ['--ozone-platform=x11'] : []), ...(process.env.TEST_FLAGS?.split(' ') ?? [])];
+const FLAGS = [...(process.platform === 'linux' ? ['--ozone-platform=x11'] : []), ...(process.env.TEST_FLAGS?.split(' ').filter(Boolean) ?? [])];
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 async function until(test, what, limit = 15_000) {
   const end = Date.now() + limit;
@@ -103,10 +103,15 @@ test('install, show, switch, quit, and come back offline', async (t) => {
   await choose(page, 'rowan');
   const buddy = await one.overlay();
   const alive = () => buddy.evaluate(() => { const c = document.querySelector('canvas'); return c && c.style.visibility !== 'hidden'; });
-  await until(alive, 'the moving model', 60_000).catch(async (error) => { // without a graphics chip this can take a while
-    const driver = await buddy.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); return gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) : 'no WebGL 2'; });
-    throw new Error(`${error.message}. Graphics: ${driver}. The page said: ${one.said.join(' | ') || 'nothing'}`);
-  });
+  const driver = await buddy.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); return gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) : null; });
+  t.diagnostic(`Graphics: ${driver ?? 'no WebGL 2'}`);
+  if (!driver && process.env.WEBGL_MAY_BE_MISSING) { // set only for a test computer known to have none: then the picture has to stay
+    await until(() => one.said.some((text) => text.includes('the still picture stays')), 'the fallback');
+    assert.equal(await buddy.evaluate(() => { const i = document.querySelector('img'); return i.naturalWidth > 0 && i.style.visibility !== 'hidden'; }), true);
+  } else {
+    // Without a graphics chip this can take a while.
+    await until(alive, 'the moving model', 60_000).catch((error) => { throw new Error(`${error.message}. Graphics: ${driver}. The page said: ${one.said.join(' | ') || 'nothing'}`); });
+  }
 
   // Looking at somebody else changes nothing on the desktop.
   await install(page, 'maomao');
