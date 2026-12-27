@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createState, reduce, tick, moodOf, SLEEP_AFTER_MS, canSkipFrame } from './state.js';
+import { createState, reduce, tick, moodOf, SLEEP_AFTER_MS, restBetweenFrames } from './state.js';
 
 const press = (s, now = 0) => reduce(s, { type: 'keyDown' }, now);
 
@@ -28,9 +28,11 @@ test('it falls asleep when idle, but not while a key is held', () => {
 
 test('losing focus releases keys and buttons', () => {
   let s = reduce(press(createState()), { type: 'buttonDown' }, 0);
+  assert.equal(s.buttonDown, true);
   s = reduce(s, { type: 'release' }, 0);
   assert.equal(s.heldKeys, 0);
   assert.equal(s.buttonDown, false);
+  assert.equal(reduce(reduce(s, { type: 'buttonDown' }, 0), { type: 'buttonUp' }, 0).buttonDown, false);
 });
 
 test('pointer position is limited to -1..1', () => {
@@ -38,10 +40,15 @@ test('pointer position is limited to -1..1', () => {
   assert.deepEqual(s.pointer, { x: 1, y: -1 });
 });
 
-test('frames are only skipped while nothing happens', () => {
-  const quiet = createState(0);
-  assert.equal(canSkipFrame(quiet, 1000, 990), false); // too soon after the last input
-  assert.equal(canSkipFrame(quiet, 5000, 4990), true);
-  assert.equal(canSkipFrame(quiet, 5000, 4950), false); // time for the next picture
-  assert.equal(canSkipFrame({ ...quiet, heldKeys: 1 }, 5000, 4990), false);
+test('an unknown event changes nothing', () => {
+  const s = createState();
+  assert.equal(reduce(s, { type: 'dance' }, 5), s);
+});
+
+test('the longer it is quiet, the longer a picture may stay', () => {
+  const s = createState(0);
+  assert.equal(restBetweenFrames(s, 1000), 0); // the hands are still settling
+  assert.equal(restBetweenFrames(s, 5000), 50);
+  assert.equal(restBetweenFrames(s, 20_000), 100);
+  assert.equal(restBetweenFrames(press(s), 20_000), 0, 'a held key keeps it awake');
 });

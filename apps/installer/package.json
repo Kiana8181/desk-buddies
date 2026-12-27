@@ -1,9 +1,9 @@
 {
   "name": "desk-buddies-installer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Builds the installer of one character at the moment somebody asks for it.",
+  "description": "Packs the desktop app for every system. Its version is the version of the app.",
   "dependencies": {
     "@koromix/koffi-darwin-arm64": "3.5.1",
     "@koromix/koffi-darwin-x64": "3.5.1",

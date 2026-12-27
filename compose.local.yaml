@@ -1,0 +1,8 @@
+# For your own computer: a port of its own, and a private network instead of the proxy's.
+services:
+  web:
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    restart: "no"
+networks:
+  proxy_net: !override
+    driver: bridge

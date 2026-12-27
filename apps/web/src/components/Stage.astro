@@ -1,179 +1,21 @@
 ---
-// The opening: one live character in its own world, and small portraits to change who it is.
-// With `live` the portraits swap the scene in place; otherwise (or without JavaScript) they are links.
-import { getCollection, type CollectionEntry } from 'astro:content';
-import World from './World.astro';
-import { CATEGORIES } from '../data/site';
+// A character in its own world. The page already shows the complete picture; with `live` a script brings it to life.
+// `eager` loads the moving model right away. Otherwise it waits until somebody plays with the character.
+import type { Character } from '../data/characters';
 import { buddyMarkup } from '../../../../packages/engine/player.js';
-interface Props { character: CollectionEntry<'characters'>; live?: boolean }
-const { character, live } = Astro.props;
-const order = Object.keys(CATEGORIES);
-const all = (await getCollection('characters')).sort((a, b) => order.indexOf(a.data.category) - order.indexOf(b.data.category));
-const shown = live ? all : [character];
-const cast = Object.fromEntries(shown.map((c) => [c.id, { name: c.data.name, desk: c.data.desk, ground: c.data.scene.ground }]));
+import Icon from './Icon.astro';
+interface Props { character: Character; live?: boolean; eager?: boolean }
+const { character, live, eager } = Astro.props;
+const { name, desk, scene, art, files } = character;
+const markup = buddyMarkup(character, art['picture-440'], { srcset: `${art['picture-440']} 440w, ${art['picture-880']} 880w`, sizes: '390px' });
+const look = `--sky-mid: ${scene.sky[1]}; --sky-dark: ${scene.sky[2]}; --sun: ${scene.light}`;
 ---
-<section class="stage page" data-id={character.id} data-cast={JSON.stringify(cast)} style={`--ground: ${character.data.scene.ground}`}>
-  {shown.map((c) => <World character={c} hidden={c.id !== character.id} />)}
-  <div class="figure" set:html={buddyMarkup(character.data, `/models/${character.id}.webp`)} />
-  <div class="words">
-    <slot />
-    <p class="try"><span class="desktop">Start typing and watch <span data-name>{character.data.name}</span>.</span>
-      <label class="touch">Type to <span data-name>{character.data.name}</span> <input type="text" autocomplete="off" /></label></p>
+<div data-preview={live ? '' : undefined} data-desk={live && JSON.stringify(desk)} data-model={live && files.model} data-eager={eager ? '' : undefined}>
+  <div class="stage" style={look}>
+    <span class="sun"></span><img class="scene" src={files.scene} alt="" width="1600" height="900" />
+    <div class="actor" role="img" aria-label={`${name} at a desk`} set:html={markup} />
+    {live && <span class="stage-label">Preview · {name}</span>}
   </div>
-  {all.length > 1 && <div class="chooser">
-  <button type="button" data-turn="-1" aria-label="Earlier characters" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-  <nav class="pick" aria-label="Choose a character">
-    {all.map((c) => (
-      <a href={`/characters/${c.id}/`} data-pick={live ? c.id : undefined} aria-current={c.id === character.id ? 'true' : undefined} style={`--sky: ${c.data.scene.sky[1]}`}>
-        <img src={`/art/${c.id}.webp`} alt={c.data.name} width="920" height="1062" />
-      </a>
-    ))}
-  </nav>
-  <button type="button" data-turn="1" aria-label="More characters" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
-  </div>}
-</section>
-
-<script>
-  import { buddyMarkup, createPlayer } from '../../../../packages/engine/player.js';
-  import { connectBrowser } from '../../../../packages/engine/browser.js';
-
-  const stage = document.querySelector<HTMLElement>('.stage')!;
-  const figure = stage.querySelector<HTMLElement>('.figure')!;
-  const cast = JSON.parse(stage.dataset.cast!);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const wake = (id: string) => createPlayer(figure, cast[id], { model: `/models/${id}.json`, calm });
-
-  let player = wake(stage.dataset.id!);
-  // Page events always go to whoever is on stage right now.
-  connectBrowser({ send: (event: object) => player.send(event) });
-
-  // A page may offer a landing place further down. On wide screens the live buddy
-  // shrinks and travels there as you scroll, and goes back when you scroll up.
-  const landing = document.querySelector<HTMLElement>('[data-landing]');
-  if (landing) {
-    const wide = matchMedia('(min-width: 861px)');
-    let from = { x: 0, y: 0, w: 1 }, to = { x: 0, y: 0, w: 1 }, arrive = 1;
-    let shown = -1, frame = 0;
-
-    const draw = () => {
-      frame = 0;
-      if (!wide.matches) { figure.style.transform = ''; shown = -1; return; }
-      const goal = Math.min(1, Math.max(0, scrollY / arrive));
-      if (calm) shown = goal < 0.5 ? 0 : 1; // no travelling for people who asked for less motion
-      else if (shown < 0) shown = goal;
-      else shown += (goal - shown) * 0.2; // glide, so a mouse wheel does not make it jump
-      if (Math.abs(goal - shown) < 0.001) shown = goal;
-      const t = shown * shown * (3 - 2 * shown);
-      const mix = (a: number, b: number) => a + (b - a) * t;
-      figure.style.transform = `translate(${mix(0, to.x - from.x)}px, ${mix(0, to.y - from.y)}px) scale(${mix(1, to.w / from.w)})`;
-      if (!calm && shown !== goal) frame = requestAnimationFrame(draw);
-    };
-    const wakeUp = () => { frame ||= requestAnimationFrame(draw); };
-
-    // Both places are measured in page coordinates, so they only change with the layout.
-    const measure = () => {
-      const s = stage.getBoundingClientRect(), l = landing.getBoundingClientRect();
-      from = { x: s.left + figure.offsetLeft, y: s.top + scrollY + figure.offsetTop, w: figure.offsetWidth };
-      to = { x: l.left, y: l.top + scrollY, w: l.width || 1 };
-      const end = document.documentElement.scrollHeight - innerHeight;
-      arrive = Math.max(1, Math.min(end, to.y + l.height - innerHeight * 0.86));
-      wakeUp();
-    };
-    new ResizeObserver(measure).observe(document.body);
-    addEventListener('resize', measure);
-    addEventListener('scroll', wakeUp, { passive: true });
-    landing.classList.add('ready');
-    measure();
-  }
-
-  // The portraits keep to the free space beside the figure; when they do not fit, the row scrolls sideways.
-  const pick = stage.querySelector<HTMLElement>('.pick');
-  const center = (behavior: ScrollBehavior) => {
-    const a = pick?.querySelector<HTMLElement>('[aria-current]');
-    if (a) pick!.scrollTo({ left: a.offsetLeft - (pick!.clientWidth - a.offsetWidth) / 2, behavior });
-  };
-  if (pick) {
-    const turns = [...stage.querySelectorAll<HTMLButtonElement>('[data-turn]')];
-    const update = () => {
-      const room = pick.scrollWidth - pick.clientWidth, at = pick.scrollLeft;
-      const before = room > 4 && at > 4, after = room > 4 && at < room - 4;
-      pick.classList.toggle('before', before); pick.classList.toggle('after', after);
-      turns.forEach((b) => { b.hidden = room <= 4; b.disabled = b.dataset.turn === '1' ? !after : !before; });
-    };
-    turns.forEach((b) => b.addEventListener('click', () => pick.scrollBy({ left: Number(b.dataset.turn) * pick.clientWidth * 0.8, behavior: calm ? 'instant' : 'smooth' })));
-    pick.addEventListener('scroll', update, { passive: true });
-    new ResizeObserver(update).observe(pick);
-    update();
-    center('instant');
-  }
-
-  let wanted = stage.dataset.id!;
-  const show = (id: string) => {
-    wanted = id;
-    player.destroy();
-    figure.innerHTML = buddyMarkup(cast[id], `/models/${id}.webp`); // our own files only
-    player = wake(id);
-    stage.dataset.id = id;
-    stage.style.setProperty('--ground', cast[id].ground);
-    stage.querySelectorAll<HTMLElement>('[data-world]').forEach((w) => w.classList.toggle('away', w.dataset.world !== id));
-    document.querySelectorAll('[data-name]').forEach((n) => { n.textContent = cast[id].name; });
-    document.querySelectorAll<HTMLImageElement>('[data-follow]').forEach((i) => { i.src = `/art/${id}.webp`; });
-    stage.querySelectorAll<HTMLElement>('[data-pick]').forEach((a) => {
-      if (a.dataset.pick === id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    });
-    center(calm ? 'instant' : 'smooth');
-  };
-  stage.querySelectorAll<HTMLAnchorElement>('[data-pick]').forEach((a) => a.addEventListener('click', (e) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // still a normal link for a new tab
-    e.preventDefault();
-    if (a.dataset.pick !== wanted) show(a.dataset.pick!);
-  }));
-</script>
-
-<style>
-  .stage { display: block;
-    --w: min(50vw, 77svh, 800px); --right: max(3vw, calc(50vw - 680px));
-    --x: calc(100% - var(--right) - var(--w) / 2); --y: calc(100% - var(--w) * .78); --size: calc(var(--w) * .86);
-    position: relative; isolation: isolate; height: 100svh; min-height: 620px; background: var(--ground);
-  }
-  .stage :global(.world) { transition: opacity .5s; } .stage :global(.away) { opacity: 0; }
-  .figure { position: absolute; z-index: 4; right: var(--right); bottom: -1px; width: var(--w); pointer-events: none; transform-origin: 0 0; }
-  .figure :global(svg) { display: block; width: 100%; height: 100%; }
-  .words { position: relative; z-index: 2; width: min(500px, 40vw); padding-top: clamp(120px, 21vh, 230px); }
-  .words :global(h1 span) { display: block; font-size: clamp(4.4rem, 2.4rem + 6vw, 8rem); line-height: .98; letter-spacing: -.045em; }
-  .words :global(h1 + p) { margin-top: 20px; }
-  .try { margin-top: 24px; font-weight: 700; }
-  .touch { display: none; }
-  .stage { --tile: clamp(68px, 12svh, 104px); }
-  .chooser { position: absolute; z-index: 3; bottom: 30px; display: flex; align-items: center; gap: 8px;
-    max-width: calc(100vw - var(--right) - var(--w) - max(var(--gutter), 50vw - 660px) - 24px); }
-  .pick { position: relative; display: flex; gap: 14px; min-width: 0; padding: 6px; margin-left: -6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .pick::-webkit-scrollbar { display: none; }
-  .pick.before, .pick.after { --a: #000; --b: #000; mask-image: linear-gradient(90deg, var(--a), #000 48px calc(100% - 48px), var(--b)); }
-  .pick.before { --a: #0000; } .pick.after { --b: #0000; }
-  .pick a { flex: none; display: grid; place-items: end center; width: var(--tile); height: var(--tile); border-radius: 12px; overflow: hidden; background: var(--sky); box-shadow: 0 0 0 1px #fff5; }
-  .pick a:hover { box-shadow: 0 0 0 2px #fff; } .pick [aria-current] { box-shadow: 0 0 0 4px var(--light); }
-  .pick img { display: block; width: 100%; height: auto; }
-  .chooser button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #0b0d2466; color: #fff; box-shadow: inset 0 0 0 1.5px #ffffff70; cursor: pointer; }
-  .chooser button[hidden] { display: none; } .chooser button:disabled { opacity: .3; cursor: default; }
-  .chooser button:hover:not(:disabled) { background: var(--light); color: var(--ink); }
-  .chooser svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  /* The words stand on the row of portraits, so the two can never overlap, however low the screen is. */
-  .stage:has(.chooser) .words { position: absolute; bottom: calc(30px + var(--tile) + 12px + clamp(12px, 3.4svh, 40px)); padding-top: 0; }
-  .stage:has(.chooser) .words :global(h1 span) { font-size: min(clamp(4.4rem, 2.4rem + 6vw, 8rem), 15svh); }
-  @media (max-width: 860px) {
-    .stage { --w: min(88vw, 47svh, 500px); --right: calc(50% - var(--w) / 2); min-height: 700px; }
-    .words { width: auto; max-width: 560px; padding-top: 88px; }
-    .words :global(h1) { font-size: 1.9rem; } .words :global(h1 span) { font-size: 4rem; } .words :global(h1 + p) { margin-top: 12px; font-size: 1.02rem; line-height: 1.45; }
-    .try { margin-top: 14px; }
-    /* On a phone the portraits are a row of their own under the header; a finger scrolls it. */
-    .stage:has(.chooser) { --tile: 52px; --w: min(88vw, 500px, (max(100svh, 700px) - 390px) / 1.155); }
-    .chooser { bottom: auto; top: 66px; inset-inline: var(--gutter); max-width: none; } .chooser button { display: none; }
-    .pick { gap: 10px; } .pick a { border-radius: 9px; }
-    .stage:has(.chooser) .words { position: relative; bottom: auto; padding-top: 138px; } .stage:has(.chooser) .words :global(h1 span) { font-size: 3.4rem; }
-  }
-  @media (hover: none), (max-width: 860px) {
-    .desktop { display: none; } .touch { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
-    input { flex: 1; min-width: 0; max-width: 220px; border: 0; border-bottom: 2px solid #fff; border-radius: 0; background: none; color: inherit; font: inherit; padding: 2px; }
-  }
-</style>
+  {live && <div class="try-box"><label for="try"><Icon name="keyboard" /> Try typing</label><input id="try" type="text" placeholder={`Say hello to ${name}…`} autocomplete="off" spellcheck="false" /></div>}
+</div>
+{live && <script>import '../scripts/preview.ts';</script>}

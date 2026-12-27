@@ -1,0 +1,54 @@
+# git tag v1.2.3 && git push origin v1.2.3
+# The repository variables SITE_URL and CATALOG_URL have to be set. Certificates are optional secrets, see the README.
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: read }
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env: { CATALOG: "${{ vars.CATALOG_URL }}", SITE: "${{ vars.SITE_URL }}" }
+        run: |
+          [ "$GITHUB_REF_NAME" = "v$(node -p 'require("./apps/installer/package.json").version')" ] || { echo "::error::The tag and apps/installer/package.json disagree"; exit 1; }
+          case "$CATALOG" in https://*/catalog/v1/catalog.json) ;; *) echo "::error::Set the variable CATALOG_URL to https://.../catalog/v1/catalog.json"; exit 1;; esac
+          case "$SITE" in https://*) ;; *) echo "::error::Set the variable SITE_URL to https://..."; exit 1;; esac
+  checks:
+    needs: ready
+    uses: ./.github/workflows/ci.yml
+  packages:
+    needs: ready
+    uses: ./.github/workflows/packages.yml
+    with: { catalog: "${{ vars.CATALOG_URL }}", signed: true }
+    secrets: inherit
+  publish:
+    needs: [checks, packages]
+    runs-on: ubuntu-latest
+    permissions: { contents: write, packages: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: installers, path: installers }
+      - run: cd installers && sha256sum --check SHA256SUMS
+      # The release comes first: the website of this version links to its files.
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" installers/* --verify-tag --generate-notes --title "Desk Buddies ${GITHUB_REF_NAME#v}"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ github.token }}" }
+      - id: name
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/desk-buddies-web" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:latest
+            ${{ steps.name.outputs.image }}:${{ steps.name.outputs.version }}
+          build-args: |
+            SITE_URL=${{ vars.SITE_URL }}
+            ASSETS_URL=${{ vars.ASSETS_URL }}

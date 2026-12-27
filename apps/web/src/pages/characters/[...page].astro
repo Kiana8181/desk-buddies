@@ -1,0 +1,43 @@
+---
+// The gallery: /characters/, /characters/2/ and so on. Every page is complete without a script.
+// Searching and filtering look through all characters, with a small list that is fetched on first use.
+import type { GetStaticPaths, Page as PageOf } from 'astro';
+import Page from '../../layouts/Page.astro';
+import Card from '../../components/Card.astro';
+import Icon from '../../components/Icon.astro';
+import { categories, gallery, type Character } from '../../data/characters';
+
+export const getStaticPaths = (({ paginate }) => paginate(gallery, { pageSize: 12 })) satisfies GetStaticPaths;
+const { page } = Astro.props as { page: PageOf<Character> };
+const used = Object.entries(categories).filter(([id]) => gallery.some((c) => c.category === id));
+const count = page.currentPage > 1 ? `, page ${page.currentPage}` : '';
+---
+<Page title={`Characters${count} | Desk Buddies`} description="Meet every Desk Buddy and try their desk in your browser.">
+  <section class="page-intro"><h1>Find your buddy.</h1><p class="lead">Meet the characters and try their desks.</p></section>
+  <section class="gallery" data-gallery>
+    <div class="gallery-controls">
+      <div class="flow" role="group" aria-label="Filter characters">
+        <button class="filter" type="button" data-filter="" aria-pressed="true">All characters</button>
+        {used.map(([id, name]) => <button class="filter" type="button" data-filter={id} aria-pressed="false">{name}</button>)}
+      </div>
+      <label class="search"><Icon name="search" /><input type="search" aria-label="Search characters" placeholder="Search characters" autocomplete="off" spellcheck="false" /></label>
+    </div>
+    <div data-pages>
+      <div class="cards">{page.data.map((c) => <Card character={c} shape="tall" />)}</div>
+      {page.lastPage > 1 && (
+        <nav class="pages" aria-label="Pages">
+          {page.url.prev && <a class="btn small" href={page.url.prev} rel="prev"><Icon name="back" /> Previous</a>}
+          <span>Page {page.currentPage} of {page.lastPage}</span>
+          {page.url.next && <a class="btn small" href={page.url.next} rel="next">Next <Icon name="arrow" /></a>}
+        </nav>
+      )}
+    </div>
+    <div data-results hidden>
+      <div class="cards"></div>
+      <p class="nobody" role="status" hidden></p>
+      <div class="pages"><button class="btn small" type="button" data-more hidden>Show more</button></div>
+    </div>
+    <template><Card character={page.data[0]} shape="tall" /></template>
+  </section>
+</Page>
+<script>import '../../scripts/gallery.ts';</script>

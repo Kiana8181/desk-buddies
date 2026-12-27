@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Desk Buddies</title>
+<link rel="stylesheet" href="../../../packages/design/design.css">
+<link rel="stylesheet" href="./library.css">
+</head>
+<body>
+<header class="titlebar">
+  <div class="brand"><span class="moon-mark" data-icon="moon"></span><span>Desk Buddies</span></div>
+  <div class="window-controls">
+    <button type="button" data-window="minimize" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button type="button" data-window="maximize" aria-label="Maximize"><svg viewBox="0 0 12 12"><path d="M2.2 2.2h7.6v7.6H2.2z"/></svg></button>
+    <button type="button" data-window="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7"/></svg></button>
+  </div>
+</header>
+<main class="app-body">
+  <section class="app-main" aria-label="Selected character">
+    <div class="stage" id="stage">
+      <span class="sun"></span>
+      <img class="scene" alt="" hidden>
+      <div class="actor"></div>
+      <span class="stage-label" id="stage-label" hidden></span>
+      <p class="stage-note" id="stage-note" hidden></p>
+    </div>
+    <div class="try-box"><label for="try"><span data-icon="keyboard"></span> Try typing</label><input id="try" type="text" autocomplete="off" spellcheck="false"></div>
+    <div class="app-info">
+      <div class="who"><h1 id="name"></h1><p id="about"></p></div>
+      <div class="flow" id="actions"></div>
+    </div>
+  </section>
+  <aside class="app-sidebar" aria-label="Character library">
+    <h2>Library</h2>
+    <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="Search characters" placeholder="Find a character" autocomplete="off" spellcheck="false"></label>
+    <div class="flow" role="group" aria-label="Filter characters">
+      <button class="filter" type="button" data-filter="all" aria-pressed="true">All</button>
+      <button class="filter" type="button" data-filter="installed" aria-pressed="false">Installed</button>
+    </div>
+    <div class="app-list" id="list"></div>
+    <div class="list-note" id="list-note" hidden><p></p><button class="btn small" type="button" data-do="refresh">Try again</button></div>
+  </aside>
+</main>
+<footer class="app-foot">
+  <span id="count"></span>
+  <span class="notice" id="notice" role="status"></span>
+  <label class="startup" id="startup"><input type="checkbox" data-do="toggleStartup"> Run at startup</label>
+  <span>Active buddy <strong id="active"></strong></span>
+</footer>
+<script type="module" src="./library.js"></script>
+</body>
+</html>

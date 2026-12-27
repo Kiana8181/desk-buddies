@@ -1,0 +1,28 @@
+# Publishes new and changed characters to the storage behind the CDN. No app and no installer is built.
+# Only for a site with ASSETS_URL. Without a CDN the website's own container carries the characters.
+name: Characters
+on:
+  push: { branches: [main], paths: ["characters/**"] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: characters, cancel-in-progress: false }
+jobs:
+  publish:
+    if: vars.CDN_BUCKET != ''
+    runs-on: ubuntu-latest
+    env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with: { version: 10 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: npm run packs
+      - run: node tools/packs/publish.js "$CDN_BUCKET"
+        env:
+          CDN_BUCKET: ${{ vars.CDN_BUCKET }}
+          AWS_ENDPOINT_URL: ${{ vars.CDN_ENDPOINT }}
+          AWS_REGION: ${{ vars.CDN_REGION || 'auto' }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.CDN_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CDN_KEY_SECRET }}

@@ -4,3 +4,5 @@ dist/
 .env
 .cache/
 .astro/
+build/
+coverage/

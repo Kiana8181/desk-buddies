@@ -1,11 +1,17 @@
 ---
 import Page from '../layouts/Page.astro';
+import Icon from '../components/Icon.astro';
+import Stage from '../components/Stage.astro';
+import { featured } from '../data/characters';
 ---
 <Page title="Page not found | Desk Buddies" description="This page does not exist." hidden>
-  <div class="page">
-    <h1>This page doesn't exist</h1>
-    <p>The address may be mistyped, or the page has moved.</p>
-    <a class="button" href="/characters/">See the characters</a>
+  <div class="error-layout">
+    <div>
+      <p class="eyebrow">404 · Page not found</p>
+      <h1>We lost the trail.</h1>
+      <p class="lead">This page may have moved. Your buddies are still at their desks.</p>
+      <div class="flow"><a class="btn primary" href="/characters/">Find a buddy <Icon name="arrow" /></a><a class="btn" href="/">Back home</a></div>
+    </div>
+    <Stage character={featured[0]} />
   </div>
 </Page>
-<style> div { display: grid; justify-items: start; gap: 24px; padding-block: clamp(36px, 6vw, 84px) 160px; } </style>

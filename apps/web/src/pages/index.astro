@@ -1,42 +1,29 @@
 ---
-import { getEntry } from 'astro:content';
 import Page from '../layouts/Page.astro';
+import Card from '../components/Card.astro';
+import Download from '../components/Download.astro';
+import Icon from '../components/Icon.astro';
 import Stage from '../components/Stage.astro';
-import ScreenDemo from '../components/ScreenDemo.astro';
-import Shelf from '../components/Shelf.astro';
 import { SITE_NAME } from '../data/site';
+import { featured } from '../data/characters';
 
-const star = (await getEntry('characters', 'rowan'))!;
-const description = 'Desk Buddies are animated characters that sit in the corner of your screen. They type when you type, follow your mouse and doze off when you step away.';
+const description = 'A tiny buddy for the corner of your screen. They type with you, follow your mouse and doze off when you take a break.';
 const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, url: Astro.site, description };
 ---
-<Page title="Desk Buddies: animated desktop characters that type with you" description={description} schema={schema} opening>
-  <Stage character={star} live>
-    <h1><span data-name>{star.data.name}</span> types when you type</h1>
-    <p>{description}</p>
-  </Stage>
-
-  <section class="use page section">
-    <ScreenDemo />
-    <div>
-      <h2>A corner of your screen is enough</h2>
-      <dl>
-        <dt>Put it anywhere</dt><dd>Drag it on this screen, or try another size. The app remembers both.</dd>
-        <dt>Keep working underneath</dt><dd>Clicks pass through to whatever is behind it.</dd>
-        <dt>Write in private</dt><dd>It reacts to a key going down, not to which key it was. Nothing is saved or sent. <a href="/privacy/">Read the details</a></dd>
-      </dl>
+<Page title="Desk Buddies: animated desktop companions that type with you" description={description} schema={schema}>
+  <section class="home">
+    <div class="hero-copy">
+      <p class="eyebrow"><Icon name="moon" /> Animated desktop companions</p>
+      <h1>A little company<br /><em>while you type.</em></h1>
+      <p class="lead">{description}</p>
+      <div class="flow"><a class="btn primary" href="#download"><Icon name="download" /> Download Desk Buddies</a><a class="btn" href="/characters/">Meet the buddies <Icon name="arrow" /></a></div>
+      <p class="compat quiet">macOS, Windows and Linux <span aria-hidden="true">·</span> <a href="/privacy/">Typing stays private</a></p>
     </div>
+    <Stage character={featured[0]} live />
   </section>
-
-  <section class="page people">
-    <h2>Step into their world</h2>
-    <Shelf />
+  <section class="home-cards">
+    <div class="section-top"><h2>Meet the buddies</h2><a class="btn small" href="/characters/">All characters <Icon name="arrow" /></a></div>
+    <div class="cards">{featured.map((c) => <Card character={c} shape="wide" />)}</div>
   </section>
+  <Download />
 </Page>
-
-<style>
-  .use { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 5vw, 84px); align-items: center; }
-  dl { margin: 30px 0 0; } dt { font-size: 1.25rem; font-weight: 700; } dd { margin: 4px 0 22px; color: var(--soft); max-width: 42ch; } dd a { color: #fff; }
-  .people h2 { margin-bottom: clamp(14px, 2.6svh, 26px); }
-  @media (max-width: 860px) { .use { grid-template-columns: minmax(0, 1fr); } }
-</style>

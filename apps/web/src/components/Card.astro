@@ -1,0 +1,16 @@
+---
+// One flat picture per character: no scene, no model, and nothing at all before the card comes near the window.
+import type { Character } from '../data/characters';
+import Icon from './Icon.astro';
+interface Props { character: Character; shape: 'wide' | 'tall' }
+const { character: { id, name, role, categoryName, art, scene }, shape } = Astro.props;
+const set = (s: 'wide' | 'tall') => `${art[`${s}-400`]} 400w, ${art[`${s}-800`]} 800w`;
+const Name = shape === 'tall' ? 'h2' : 'h3';
+---
+<a class="card" href={`/characters/${id}/`}>
+  <picture>
+    {shape === 'tall' && <source media="(max-width: 650px)" srcset={set('wide')} sizes="calc(100vw - 36px)" />}
+    <img src={art[`${shape}-400`]} srcset={set(shape)} sizes="(max-width: 650px) calc(100vw - 36px), (max-width: 1304px) 31vw, 390px" alt="" width="400" height={shape === 'wide' ? 235 : 340} loading="lazy" decoding="async" style={`--sky-dark: ${scene.sky[2]}`} />
+  </picture>
+  <div class="card-text"><span class="meta">{categoryName}</span><Name>{name}</Name><Icon name="arrow" /><p class="role">{role}</p></div>
+</a>

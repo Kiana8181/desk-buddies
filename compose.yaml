@@ -1,51 +1,30 @@
-# docker compose up --build        -> website on http://localhost:8080
-# On a server: copy .env.example to .env, write your domain in it, then docker compose up --build -d
-# The desktop app itself never runs in Docker: a container has no access to your screen or keyboard.
+# The website, for a server where Nginx Proxy Manager owns ports, domains and HTTPS.
+# It publishes no port. In the proxy, forward your domain to:  http  desk-buddies  8080
+#   docker compose up -d --build
+# At home, without a proxy:
+#   docker compose -f compose.yaml -f compose.local.yaml up --build
+name: desk-buddies
 services:
   web:
+    image: ${WEB_IMAGE:-desk-buddies-web}
     build:
       context: .
       dockerfile: apps/web/Dockerfile
       args:
         SITE_URL: ${SITE_URL:-http://localhost:8080}
-    ports: ["${PORT:-8080}:80"]
-    restart: unless-stopped
-    networks: [default, inside]
-
-  # The front door on a server: gets and renews the HTTPS certificate by itself and passes visitors on to the
-  # website. It only starts with COMPOSE_PROFILES=server, so at home nothing changes.
-  https:
-    image: caddy:2-alpine
-    profiles: [server]
-    command: caddy reverse-proxy --from ${SITE_URL:-https://localhost} --to web:80
-    ports: ["80:80", "443:443", "443:443/udp"]
-    volumes: ["certificates:/data"]
-    read_only: true
-    tmpfs: ["/config"]
-    cap_drop: [ALL]
-    cap_add: [NET_BIND_SERVICE]
-    restart: unless-stopped
-
-  # Builds the installer of one character when somebody clicks Download. Only the website can reach it,
-  # and it cannot reach the internet.
-  installer:
-    build:
-      context: .
-      dockerfile: apps/installer/Dockerfile
-    networks: [inside]
-    environment:
-      KEEP_MB: ${KEEP_MB:-2000}   # room for finished installers; the ones unused for longest go first
-    volumes: ["installers:/work"]
+        ASSETS_URL: ${ASSETS_URL:-}
+        DOWNLOADS_URL: ${DOWNLOADS_URL:-}
+    expose: ["8080"]
+    networks:
+      proxy_net:
+        aliases: [desk-buddies]
     read_only: true
     tmpfs: ["/tmp"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 2g
+    mem_limit: 128m
     restart: unless-stopped
 
 networks:
-  inside:
-    internal: true
-volumes:
-  installers:
-  certificates:
+  proxy_net:
+    external: true   # made by, or for, the proxy: docker network create proxy_net

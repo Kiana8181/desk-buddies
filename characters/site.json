@@ -1,0 +1,16 @@
+{
+  "featured": [
+    "rowan",
+    "maomao",
+    "zhongli"
+  ],
+  "categories": {
+    "fantasy": "Fantasy",
+    "anime": "Anime",
+    "genshin": "Genshin Impact",
+    "animals": "Animals",
+    "jobs": "Professions",
+    "arcade": "Games",
+    "scifi": "Science fiction"
+  }
+}
