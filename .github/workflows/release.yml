@@ -52,3 +52,8 @@ jobs:
           build-args: |
             SITE_URL=${{ vars.SITE_URL }}
             ASSETS_URL=${{ vars.ASSETS_URL }}
+  # With a CDN the catalog lives there. It names the new version only now that the installers can be downloaded.
+  catalog:
+    needs: publish
+    uses: ./.github/workflows/characters.yml
+    secrets: inherit

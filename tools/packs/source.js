@@ -40,9 +40,11 @@ export async function readAll(dir = charactersDir()) {
   return { ...site, characters };
 }
 
-export function makeCatalog({ categories, characters }) {
+// app: the newest version of the app, so that installed ones can say they are old.
+export function makeCatalog({ categories, characters }, app) {
   return {
     schema: 1,
+    app,
     categories,
     characters: characters.map(({ manifest: m, pack, packJson }) => ({
       id: m.id, version: m.version, runtime: m.runtime, name: m.name, role: m.role, category: m.category, color: m.scene.sky[2],

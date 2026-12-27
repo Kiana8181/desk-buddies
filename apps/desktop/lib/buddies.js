@@ -1,8 +1,9 @@
 // What the app does, without knowing about windows and menus: those come in from main.js.
 import { SIZES } from './settings.js';
+import { compareVersions } from '../../../packages/catalog/format.js';
 import { buildRoster } from './roster.js';
 
-export function createBuddies({ settings, library, catalog, installer, blobs, startup, input, pointer, overlay, view, limits = '', warn = console.error }) {
+export function createBuddies({ settings, library, catalog, installer, blobs, startup, input, pointer, overlay, view, version, limits = '', warn = console.error }) {
   let active = null, typing = true, selected = null, notice = '', startupState = { on: false, possible: false, hint: '' };
   let queue = Promise.resolve(), pushing = null;
 
@@ -14,10 +15,13 @@ export function createBuddies({ settings, library, catalog, installer, blobs, st
   };
   const nameOf = (id) => library.get(id)?.manifest.name ?? catalog.find(id)?.name ?? id;
 
+  // The newest version of the app, if this one is older.
+  const newer = () => { const latest = catalog.app(); return latest && compareVersions(latest, version) > 0 ? latest : null; };
+
   function state() {
     const characters = buildRoster({ catalog: catalog.characters(), categories: catalog.categories(), installed: library.list(), job: installer.job, active });
     return {
-      characters, active, notice, limits, online: catalog.online(),
+      characters, active, notice, limits, newer: newer(), online: catalog.online(),
       selected: characters.some((c) => c.id === selected) ? selected : active ?? characters.find((c) => c.installed)?.id ?? characters[0]?.id ?? null,
       visible: overlay.visible(), startup: startupState,
     };
@@ -27,7 +31,7 @@ export function createBuddies({ settings, library, catalog, installer, blobs, st
   function menu() {
     view.menu({
       installed: library.list(), active, visible: overlay.visible(), moving: overlay.moving(),
-      size: settings.get().size, typing, startup: startupState,
+      size: settings.get().size, typing, startup: startupState, newer: newer(),
     });
   }
   const changed = () => { menu(); push(); };
@@ -69,7 +73,8 @@ export function createBuddies({ settings, library, catalog, installer, blobs, st
   const act = {
     open(id) { if (id) selected = id; view.open(); push(); return act.refresh(); },
     select(id) { selected = id; notice = ''; push(); },
-    refresh: () => catalog.refresh().then(push),
+    refresh: () => catalog.refresh().then(changed),
+    getApp: () => { if (newer()) view.visit(catalog.url('#download')); }, // the website lives where the catalog does
     choose: (id) => inTurn(async () => { notice = ''; if (await bring(id)) say(`${nameOf(id)} is on your desktop`); }),
     async install(id) {
       notice = '';
@@ -129,7 +134,7 @@ export function createBuddies({ settings, library, catalog, installer, blobs, st
         catch (error) { warn('Run at startup could not be turned on:', error.message); }
       }
       await readStartup();
-      if (!atLogin) act.open(link);
+      if (atLogin) act.refresh(); else act.open(link);
       changed();
       await blobs.tidy();
     },

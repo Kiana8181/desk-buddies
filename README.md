@@ -54,6 +54,7 @@ flowchart LR
 - **Packs are data, not code.** The app accepts five known files, checks every value of the manifest, and compares size and SHA-256 with the catalog before a pack is moved into place in one step. An interrupted download leaves nothing half-installed, and the next try continues with the missing files.
 - **Published versions never change.** Their addresses can be cached for a year. Only the catalog is checked again, and it is published last, after every file it names has been seen in the storage.
 - **`runtime` instead of app versions.** A pack that needs newer app features carries a higher number. Older apps show it as "Needs a newer app" and keep working.
+- **The app does not replace itself.** The catalog names the newest version. An older app then shows "Get version …" in the library and the tray, which opens the download section of the website. It never downloads or runs an installer on its own.
 - **HTTPS and hashes, no signature on the catalog.** Whoever controls the catalog's address controls the characters. Since packs hold no code, that was judged enough.
 - **The buddy only works when it can be seen.** Drawing and listening stop while it is hidden, and on macOS also while the screen is locked or off. A quiet buddy draws 20 pictures a second, a sleeping one 10, and the next key wakes it within about a tenth of a second.
 
@@ -116,6 +117,8 @@ git tag v1.0.0 && git push origin v1.0.0
 ```
 
 CI runs all checks, builds the four installers without a screen, tries each on its own system, publishes them with `SHA256SUMS` as a GitHub release, and pushes the web image to GitHub's registry.
+
+Update the website **after** the release has finished, because its catalog is what tells installed apps about the new version. With a CDN the release does that part itself.
 
 Building them on your own computer:
 

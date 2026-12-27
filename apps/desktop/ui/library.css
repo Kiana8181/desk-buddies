@@ -3,6 +3,8 @@ body { display: flex; flex-direction: column; overflow: hidden; border: 1px soli
 .titlebar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 55px; padding: 0 12px 0 20px; border-bottom: 1px solid #383443; background: #24212e; -webkit-app-region: drag; user-select: none; }
 .titlebar .brand { font-size: 15px; }
 .titlebar .moon-mark { width: 27px; height: 27px; border-radius: 8px; }
+/* Beside the window buttons, there only when the app is old. */
+.new-version { min-height: 32px; margin-left: auto; border-color: var(--amber); color: var(--amber); font-size: 13px; -webkit-app-region: no-drag; }
 .window-controls { display: flex; align-items: center; color: var(--quiet); font-size: 18px; -webkit-app-region: no-drag; }
 .window-controls button { width: 29px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: none; }
 .window-controls svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.1; }

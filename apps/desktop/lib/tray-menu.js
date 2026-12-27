@@ -3,10 +3,11 @@ import { SIZES } from './settings.js';
 
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
-export function trayMenu({ installed, active, visible, moving, size, typing, startup }, act) {
+export function trayMenu({ installed, active, visible, moving, size, typing, startup, newer }, act) {
   const line = { type: 'separator' }, someone = active !== null;
   return [
     { label: 'Open Desk Buddies', click: () => act.open() },
+    ...(newer ? [{ label: `Get version ${newer}`, click: () => act.getApp() }] : []),
     line,
     { label: 'Installed characters', enabled: false },
     ...(installed.length

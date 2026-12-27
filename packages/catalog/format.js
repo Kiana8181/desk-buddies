@@ -117,7 +117,8 @@ export function parseCatalog(raw) {
     characters.push(entry);
   });
   const categories = Object.fromEntries(Object.entries(isObject(raw.categories) ? raw.categories : {}).filter(([id, name]) => isId(id) && isText(name, 40)));
-  return { schema: CATALOG_SCHEMA, categories, characters, skipped };
+  // `app` is the newest version of the app itself. Without a usable one there is simply no notice.
+  return { schema: CATALOG_SCHEMA, app: isVersion(raw.app) ? raw.app : null, categories, characters, skipped };
 }
 
 export const megabytes = (bytes) => `${(bytes / 1e6).toFixed(2)} MB`;

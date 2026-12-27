@@ -3,6 +3,7 @@
 //   build/art.json   for the website: which picture has which address
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { VERSION } from '../../apps/installer/files.js';
 import { CATALOG_PATH, parseCatalog } from '../../packages/catalog/format.js';
 import { RECIPE, siteArt } from './pictures.js';
 import { ROOT, buildDir, charactersDir, fingerprint, json, makeCatalog, readAll } from './source.js';
@@ -35,8 +36,8 @@ export async function build({ from = charactersDir(), to = buildDir(), cache = p
       addresses[id][stem] = `/${file}`;
     }
   }
-  const catalog = makeCatalog(all);
-  if (parseCatalog(catalog).skipped.length) throw new Error('The app would refuse a part of this catalog');
+  const catalog = makeCatalog(all, VERSION), read = parseCatalog(catalog);
+  if (read.skipped.length || read.app !== VERSION) throw new Error('The app would refuse a part of this catalog');
   await write(CATALOG_PATH, json(catalog));
   await fs.writeFile(path.join(to, 'art.json'), json(addresses));
   return { characters: catalog.characters, cdn };

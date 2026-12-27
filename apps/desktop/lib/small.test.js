@@ -101,6 +101,11 @@ test('the tray opens the app first, and every line does its own thing', () => {
   assert.deepEqual(calls, [['open'], ['choose', 'fern'], ['toggleMove'], ['toggleTyping'], ['toggleVisible'], ['toggleStartup'], ['quit'], ['resize', 'large']]);
   assert.deepEqual(line('Size').submenu.map((i) => i.checked), [true, false, false]);
 
+  assert.ok(!menu.some((i) => i.label?.startsWith('Get version')));
+  const old = trayMenu({ ...state, newer: '2.0.0' }, act);
+  assert.deepEqual([old[0].label, old[1].label], ['Open Desk Buddies', 'Get version 2.0.0']);
+  old[1].click(); assert.deepEqual(calls.at(-1), ['getApp']);
+
   const empty = trayMenu({ ...state, installed: [], active: null, visible: false }, act);
   assert.ok(empty.some((i) => i.label === 'None yet'));
   assert.equal(empty.find((i) => i.label === 'Show buddy').enabled, false);

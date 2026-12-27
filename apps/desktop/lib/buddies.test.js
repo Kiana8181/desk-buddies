@@ -4,7 +4,7 @@ import { createBuddies } from './buddies.js';
 import { cleanSettings } from './settings.js';
 import { manifestOf, packOf, tick } from '../../../tests/help/pack.js';
 
-function setup({ saved = {}, here = [], offered = [], damaged = [], obstacle = '', approval = false, startupFails = false } = {}) {
+function setup({ saved = {}, here = [], offered = [], damaged = [], obstacle = '', approval = false, startupFails = false, latest = null } = {}) {
   const log = [], shown = [], menus = [], warnings = [];
   let values = cleanSettings(saved), typing = false, following = false, overlay = null, atStartup = false;
   const installed = new Map(here.map((id) => [id, manifestOf(id)]));
@@ -15,7 +15,7 @@ function setup({ saved = {}, here = [], offered = [], damaged = [], obstacle = '
       list: () => [...installed.values()], verify: async (id) => { if (!damaged.includes(id)) return true; installed.delete(id); return false; },
       remove: async (id) => { if (id === 'stuck') throw new Error('busy'); installed.delete(id); },
     },
-    catalog: { open: async () => {}, refresh: async () => { log.push('refresh'); }, characters: () => offered.map((id) => packOf(id).entry), categories: () => ({ one: 'One' }), online: () => true, find: (id) => offered.includes(id) ? packOf(id).entry : undefined },
+    catalog: { open: async () => {}, refresh: async () => { log.push('refresh'); }, app: () => latest, url: (to) => `https://a.example/${to}`, characters: () => offered.map((id) => packOf(id).entry), categories: () => ({ one: 'One' }), online: () => true, find: (id) => offered.includes(id) ? packOf(id).entry : undefined },
     installer: { job: () => undefined, cancel: (id) => log.push(`cancel ${id}`), install: async (id) => { if (!offered.includes(id)) return false; installed.set(id, manifestOf(id)); return true; } },
     blobs: { tidy: async () => log.push('tidy') },
     startup: { obstacle: () => obstacle, isOn: async () => atStartup, needsApproval: () => approval, set: async (on) => { if (startupFails) throw new Error('refused'); atStartup = on; log.push(`startup ${on}`); } },
@@ -26,7 +26,8 @@ function setup({ saved = {}, here = [], offered = [], damaged = [], obstacle = '
       visible: () => overlay?.visible ?? false, seen: () => overlay?.visible ?? false, moving: () => false, toggleMove: () => log.push('move'), resize: (s) => log.push(`size ${s}`),
       toggleVisible: () => { overlay.visible = !overlay.visible; return buddies.overlayChanged(); },
     },
-    view: { open: () => log.push('open'), show: (s) => shown.push(s), menu: (m) => menus.push(m) },
+    version: '1.2.0',
+    view: { visit: (to) => log.push(`visit ${to}`), open: () => log.push('open'), show: (s) => shown.push(s), menu: (m) => menus.push(m) },
     warn: (...w) => warnings.push(w.join(' ')),
   };
   const buddies = createBuddies(parts);
@@ -126,4 +127,17 @@ test('small wishes are passed on, nonsense is not, and stopping saves', async ()
   assert.deepEqual(log.filter((l) => /move|size|cancel/.test(l)), ['move', 'size large', 'cancel fern']);
   await buddies.stop();
   assert.deepEqual([listening(), log.at(-1)], [[false, false], 'saved']);
+});
+
+test('an old app says so and opens the website; a current one stays quiet', async () => {
+  const old = setup({ latest: '1.10.0' }); await old.buddies.start({ atLogin: true });
+  assert.ok(old.log.includes('refresh'), 'somebody who only uses the tray hears of it too');
+  assert.deepEqual([old.buddies.state().newer, old.menus.at(-1).newer], ['1.10.0', '1.10.0']);
+  old.buddies.act.getApp();
+  assert.equal(old.log.at(-1), 'visit https://a.example/#download');
+  for (const latest of [null, '1.2.0', '1.1.9']) {
+    const { buddies, log, menus } = setup({ latest }); await buddies.start();
+    buddies.act.getApp();
+    assert.deepEqual([buddies.state().newer, menus.at(-1).newer, log.some((l) => l.startsWith('visit'))], [null, null, false]);
+  }
 });

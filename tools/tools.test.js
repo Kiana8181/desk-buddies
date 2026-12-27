@@ -13,7 +13,8 @@ import { parseCatalog, parsePack } from '../packages/catalog/format.js';
 import { catalogOf, packOf, print, quiet, tempDir } from '../tests/help/pack.js';
 
 test('the real characters make a valid catalog', async () => {
-  const all = await readAll(), catalog = parseCatalog(JSON.parse(json(makeCatalog(all))));
+  const all = await readAll(), catalog = parseCatalog(JSON.parse(json(makeCatalog(all, '1.2.3'))));
+  assert.equal(catalog.app, '1.2.3');
   assert.deepEqual(catalog.skipped, []);
   assert.equal(catalog.characters.length, all.characters.length);
   for (const { pack, manifest } of all.characters) parsePack(pack, manifest);

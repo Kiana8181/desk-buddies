@@ -61,6 +61,11 @@ test('one bad entry does not hide the others', () => {
   assert.deepEqual(parseCatalog({ schema: 1, characters: [] }).categories, {});
 });
 
+test('the catalog may name the newest app', () => {
+  assert.equal(parseCatalog({ schema: 1, characters: [], app: '1.2.0' }).app, '1.2.0');
+  for (const app of [undefined, 'latest', '1.2', 7, 'https://a.example']) assert.equal(parseCatalog({ schema: 1, characters: [], app }).app, null);
+});
+
 test('a catalog of another kind is refused as a whole', () => {
   for (const raw of [null, {}, { schema: 2, characters: [] }]) assert.throws(() => parseCatalog(raw), /schema 1 expected/);
   for (const characters of ['x', new Array(5001).fill(null)]) assert.throws(() => parseCatalog({ schema: 1, characters }), /catalog: characters/);

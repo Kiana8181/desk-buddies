@@ -228,3 +228,22 @@ test('a link selects a character and does nothing else', async (t) => {
   assert.equal(await page.textContent('#name'), 'Zhongli');
   assert.equal(await page.textContent('#count'), '0 installed');
 });
+
+test('an old app offers the new version, a current one does not', async (t) => {
+  const real = JSON.parse(await fs.readFile(path.join(CDN, 'catalog/v1/catalog.json'), 'utf8'));
+  let app = real.app;
+  const { launch } = await setup(t, { before: (request, response) => { if (!request.url.startsWith('/catalog/')) return false; response.end(JSON.stringify({ ...real, app })); return true; } });
+  const one = await launch(), page = await one.library();
+  await page.waitForSelector('.app-row');
+  assert.equal(await page.isVisible('#new-version'), false);
+  assert.ok(!(await one.menu()).some((i) => i.label?.startsWith('Get version')));
+
+  await one.app.evaluate(({ shell }) => { globalThis.visited = []; shell.openExternal = async (to) => { globalThis.visited.push(to); }; });
+  app = '99.0.0';
+  await one.pick('Open Desk Buddies'); // opening asks for the list again
+  await page.click('#new-version:has-text("Get version 99.0.0")');
+  await one.pick('Get version 99.0.0');
+  const visited = await until(() => one.app.evaluate(() => globalThis.visited.length === 2 && globalThis.visited), 'the browser');
+  for (const to of visited) assert.match(to, /^http:\/\/[^/]+\/#download$/);
+  if (process.env.PICTURES) await page.screenshot({ path: path.join(process.env.PICTURES, 'new-version.png') });
+});

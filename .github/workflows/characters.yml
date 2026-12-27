@@ -4,6 +4,7 @@ name: Characters
 on:
   push: { branches: [main], paths: ["characters/**"] }
   workflow_dispatch:
+  workflow_call: # a release: the catalog also names the newest app
 permissions: { contents: read }
 concurrency: { group: characters, cancel-in-progress: false }
 jobs:

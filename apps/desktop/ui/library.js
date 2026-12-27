@@ -129,6 +129,9 @@ function show(next) {
   $('#count').textContent = `${state.characters.filter((c) => c.installed).length} installed`;
   $('#notice').textContent = state.notice || state.startup.hint || state.limits;
   $('#active').textContent = state.characters.find((c) => c.active)?.name ?? 'None';
+  const fresh = $('#new-version');
+  fresh.hidden = !state.newer;
+  fresh.lastElementChild.textContent = `Get version ${state.newer}`;
   const startup = $('#startup'), box = startup.querySelector('input');
   box.checked = state.startup.on; box.disabled = !state.startup.possible;
   startup.title = state.startup.hint;

@@ -13,9 +13,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts --filter web --filter desk-b
 COPY tools tools
 COPY packages packages
 COPY characters characters
+COPY apps/installer/files.js apps/installer/package.json apps/installer/
 RUN node tools/packs/build.js
 
-COPY apps/installer/files.js apps/installer/package.json apps/installer/
 COPY apps/web apps/web
 # SITE_URL: the public address. ASSETS_URL: only when a CDN serves the characters. DOWNLOADS_URL: only when
 # the installers are somewhere else than in the GitHub release.

@@ -21,7 +21,9 @@ import { trayMenu } from './lib/tray-menu.js';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const HERE = import.meta.dirname;
 const PLATFORM = process.platform;
-const { deskBuddies: config = {} } = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const read = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+// An installed app has its version in here. In the repository the installers' own file knows it.
+const { deskBuddies: config = {}, version = read('apps/installer/package.json').version } = read('package.json');
 const CATALOG = process.env.DESK_BUDDIES_CATALOG || config.catalog;
 const RELEASED = config.released === true;
 const profile = (...names) => path.join(app.getPath('userData'), ...names);
@@ -77,12 +79,13 @@ const view = {
   open: openLibrary,
   show(state) { if (library && !library.isDestroyed()) library.webContents.send('library:state', state); },
   menu(state) { tray?.setContextMenu(Menu.buildFromTemplate(trayMenu(state, { ...buddies.act, quit: () => app.quit() }))); },
+  visit(address) { shell.openExternal(address).catch((error) => console.error('The browser did not open:', error.message)); },
 };
 
 // The library's page may ask for these things and nothing else.
 function listenToLibrary() {
   const fromLibrary = (event) => library !== null && event.sender === library.webContents;
-  const about = ['select', 'choose', 'install', 'cancel', 'remove'], plain = ['refresh', 'toggleStartup'];
+  const about = ['select', 'choose', 'install', 'cancel', 'remove'], plain = ['refresh', 'toggleStartup', 'getApp'];
   ipcMain.handle('library:do', (event, action, id) => {
     if (!fromLibrary(event)) return;
     if (about.includes(action) && isId(id)) buddies.act[action](id);
@@ -119,7 +122,7 @@ async function start() {
   });
   const pointer = createPointer({ screen, send: overlay.send });
   const limits = PLATFORM === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland' ? 'Wayland hides typing in other apps. Choose an X11 session for full reactions.' : '';
-  buddies = createBuddies({ settings, library: installed, catalog, installer, blobs, startup, input, pointer, overlay, view, limits });
+  buddies = createBuddies({ settings, library: installed, catalog, installer, blobs, startup, input, pointer, overlay, view, version, limits });
 
   serveFiles({ installed, installer });
   listenToLibrary();

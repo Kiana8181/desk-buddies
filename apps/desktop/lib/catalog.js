@@ -50,6 +50,7 @@ export function createCatalog({ address, file, fetch, patience = 15_000, warn = 
     online: () => online,
     characters: () => data.characters,
     categories: () => data.categories,
+    app: () => data.app,
     find: (id) => data.characters.find((c) => c.id === id),
     url: (relative) => new URL(relative, root).href,
   };

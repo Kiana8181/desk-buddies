@@ -112,6 +112,8 @@ test('the catalog is fetched, asked about cheaply, and remembered offline', asyn
   assert.equal(one.find('fern').name, 'Fern');
   assert.deepEqual(one.categories(), { one: 'One' });
   assert.equal(one.url('packs/a'), `${at}/packs/a`);
+  assert.equal(one.url('#download'), `${at}/#download`);
+  assert.equal(one.app(), null);
   assert.equal(await one.refresh(), true); // 304
   offer(files, packOf('fern'), packOf('moss'));
   await one.refresh();
