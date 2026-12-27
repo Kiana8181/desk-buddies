@@ -25,8 +25,9 @@ const characters = defineCollection({
     reactions: z.array(z.string()),
     model: z.string(),
     picture: z.string(),
-    // For packages/engine/desk.js: colours of the hands and sleeves, and where the sleeves are sewn on.
+    // The desk accent, colours of the hands and sleeves, and where the sleeves are sewn on.
     desk: z.object({
+      accent: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
       colors: z.object({ skin: z.string(), skinInk: z.string(), cloth: z.string(), fold: z.string(), lining: z.string(), trim: z.string() }),
       seams: z.object({ type: seam, mouse: seam }),
       reach: z.object({ typing: z.tuple([z.number(), z.number()]), mouse: z.number() }).optional(), // for narrow shoulders: where the hands work

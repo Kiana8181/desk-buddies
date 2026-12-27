@@ -2,3 +2,5 @@ packages:
   - apps/web
 allowBuilds:
   electron: true
+  koffi: true
+  uiohook-napi: true

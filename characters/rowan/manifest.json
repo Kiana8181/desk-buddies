@@ -19,6 +19,7 @@
     "ground": "#0b1a22"
   },
   "desk": {
+    "accent": "#9eaf8b",
     "colors": { "skin": "#fde6d4", "skinInk": "#6a3634", "cloth": "#42526f", "fold": "#33405c", "lining": "#232a44", "trim": "#b3bb6c" },
     "seams": {
       "type": [[335, 911], [366, 884], [428, 911]],

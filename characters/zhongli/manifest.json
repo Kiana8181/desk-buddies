@@ -19,6 +19,7 @@
     "ground": "#1f1717"
   },
   "desk": {
+    "accent": "#c69a60",
     "colors": {
       "skin": "#fae4cd",
       "skinInk": "#6a3634",

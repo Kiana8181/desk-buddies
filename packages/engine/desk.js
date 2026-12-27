@@ -1,7 +1,8 @@
 // The desk every character shares: a keyboard with real separate keys, a mouse and two hands.
-// The character's manifest brings only the clothes' colours and where the sleeves are sewn on.
+// The character's manifest supplies the desk accent, the clothes' colours, and where the sleeves are sewn on.
 // It never learns WHICH key you pressed. Each press picks a random key here, just for looks.
 import { canSkipFrame, createState, reduce, tick, moodOf } from './state.js';
+import { deskArt } from './desk-art.js';
 
 const INK = '#1d2036';
 // The part of the 1100 x 1180 drawing that is shown: x, y, width, height.
@@ -72,22 +73,12 @@ const arm = (n, { lining }, d) => `<path data-p="${n}Fore" d="${d.Fore}" fill="$
 const sleeve = (n, { cloth, fold, lining, trim }, d) => `<path data-p="${n}Cloth" d="${d.Cloth}" fill="${cloth}"/><path data-p="${n}Shade" d="${d.Shade}" fill="${fold}"/><path data-p="${n}Mouth" d="${d.Mouth}" fill="${lining}" stroke="${INK}" stroke-width="6"/><path data-p="${n}Trim" d="${d.Trim}" fill="none" stroke="${trim}" stroke-width="5"/><path data-p="${n}Edge" d="${d.Edge}" fill="none" stroke="${INK}" stroke-width="7"/>`;
 
 // The whole desk at rest, as text. It is complete without JavaScript: createDesk only moves what is already there.
-export function deskMarkup({ colors, seams, reach }) {
-  const { HOME, MOUSE } = handsOf(reach), pad = MOUSE.x - 6;
+export function deskMarkup({ accent, colors, seams, reach }) {
+  const { HOME, MOUSE } = handsOf(reach);
   const typing = armPaths('type', seams.type, HOME.x, HOME.y), mouse = armPaths('mouse', seams.mouse, MOUSE.x, MOUSE.y - 6);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.join(' ')}" aria-hidden="true"><defs>
-<linearGradient id="d-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9794f"/><stop offset="1" stop-color="#dfa66f"/></linearGradient>
-<radialGradient id="d-glow"><stop offset="0" stop-color="#d8ffd0"/><stop offset="1" stop-color="#8df0a0" stop-opacity="0"/></radialGradient></defs>
-<g stroke-linejoin="round" stroke-linecap="round">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.join(' ')}" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round">
 <g data-p="zzz" style="display:none" fill="none" stroke="${INK}" stroke-width="22"><path d="M850 300h44l-44 50h44M925 215h62l-62 70h62"/><path d="M850 300h44l-44 50h44M925 215h62l-62 70h62" stroke="#fff" stroke-width="10"/></g>
-<path d="M196 962h708q16 0 22 14l66 136q6 14-10 14H118q-16 0-10-14l66-136q6-14 22-14z" fill="url(#d-top)" stroke="${INK}" stroke-width="8"/>
-<path d="M107 1120v24q0 20 20 20h846q20 0 20-20v-24q-3 6-11 6H118q-8 0-11-6z" fill="#96593c" stroke="${INK}" stroke-width="8"/>
-<path d="M146 1090h24M640 990h40" stroke="#a76b45" stroke-width="4" opacity=".6"/>
-<ellipse cx="${pad}" cy="1054" rx="116" ry="52" fill="#4d6a58" stroke="${INK}" stroke-width="7"/><ellipse cx="${pad}" cy="1052" rx="101" ry="41" fill="none" stroke="#7f9a78" stroke-width="3" stroke-dasharray="9 8"/>
-<path d="M208 990h304q20 0 23 18l15 92q2 18-16 18H188q-18 0-16-18l14-92q4-18 22-18z" fill="#2f3a55" stroke="${INK}" stroke-width="7"/>
-<g data-p="keys">${keys.map((k) => `<rect x="${k.x}" y="${k.y + 4}" width="${k.w}" height="${KEY_H}" rx="11" fill="${k.tint ? '#7d8a47' : '#c9bfae'}"/><rect x="${k.x}" y="${k.y}" width="${k.w}" height="${KEY_H - 1}" rx="11" fill="${k.tint ? '#b3bf74' : '#fbf6ec'}"/>`).join('')}</g>
-<g data-p="lit" style="opacity:0"><ellipse data-p="halo" rx="62" ry="38" fill="url(#d-glow)"/><rect data-p="litKey" rx="11" height="${KEY_H}" fill="#7fe894" stroke="#eaffe6" stroke-width="3"/></g>
-<g data-p="mouse" transform="translate(${MOUSE.x} ${MOUSE.y})"><path d="M-30 6c0-38 9-50 30-50s30 12 30 50-10 42-30 42-30-4-30-42z" fill="#fbf6ec" stroke="${INK}" stroke-width="6"/><path d="M0 24v23" stroke="${INK}" stroke-width="4"/></g>
+${deskArt({ accent, keys, keyHeight: KEY_H, mouse: MOUSE })}
 <g data-p="grip" transform="translate(${HOME.x} 963)">${grip(colors)}</g>
 <g data-p="typing" style="display:none">${arm('type', colors, typing)}<g data-p="typeHand"><g transform="scale(-1 1)">${hand('press', colors)}</g></g>${sleeve('type', colors, typing)}</g>
 ${arm('mouse', colors, mouse)}<g data-p="mouseHand" transform="${mouse.hand}">${hand('mouse', colors)}</g>${sleeve('mouse', colors, mouse)}
@@ -110,10 +101,11 @@ export function createDesk(svg, { seams, reach }) {
   };
   function draw(now) {
     if (canSkipFrame(state, now, last)) { frame = requestAnimationFrame(draw); return; }
+    const tapped = lastKey >= last; // a quick press and release can both arrive between frames
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     state = tick(state, dt);
     const down = state.heldKeys > 0;
-    press = down ? 1 : Math.max(0, press - dt / 0.09); // stay long enough to be seen on a quick tap
+    press = down || tapped ? 1 : Math.max(0, press - dt / 0.09);
     const typing = press > 0 || now - lastKey < 900; // stay above the keys between taps, then go back under the desk
     const target = press > 0 ? { x: aim(key), y: key.y + 7 } : typing ? { x: at.x, y: key.y - 12 } : HOME;
     at.x = approach(at.x, target.x, typing ? 40 : 14, dt); at.y = approach(at.y, target.y, typing ? 46 : 14, dt);
