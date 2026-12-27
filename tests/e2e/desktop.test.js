@@ -46,6 +46,8 @@ async function setup(t, { before } = {}) {
   async function launch(...args) {
     const app = await _electron.launch({ ...command, args: [...command.args, ...args] });
     running.add(app);
+    const said = []; // what the pages wrote to their consoles
+    app.context().on('console', (m) => said.push(m.text()));
     app.context().setDefaultTimeout(10_000);
     app.on('close', () => running.delete(app));
     // Keep the newest tray menu where a test can click it.
@@ -55,7 +57,7 @@ async function setup(t, { before } = {}) {
     });
     const find = (part) => app.windows().find((w) => w.url().includes(part));
     return {
-      app,
+      app, said,
       library: () => until(() => find('library.html'), 'the library window'),
       overlay: () => until(() => find('overlay.html'), 'the buddy window'),
       windows: () => app.windows().map((w) => new URL(w.url()).pathname.split('/').at(-1)),
@@ -100,7 +102,11 @@ test('install, show, switch, quit, and come back offline', async (t) => {
   assert.deepEqual(one.windows(), ['library.html'], 'installing alone puts nobody on the desktop');
   await choose(page, 'rowan');
   const buddy = await one.overlay();
-  await until(() => buddy.evaluate(() => { const c = document.querySelector('canvas'); return c && c.style.visibility !== 'hidden'; }), 'the moving model');
+  const alive = () => buddy.evaluate(() => { const c = document.querySelector('canvas'); return c && c.style.visibility !== 'hidden'; });
+  await until(alive, 'the moving model', 60_000).catch(async (error) => { // without a graphics chip this can take a while
+    const driver = await buddy.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); return gl ? gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) : 'no WebGL 2'; });
+    throw new Error(`${error.message}. Graphics: ${driver}. The page said: ${one.said.join(' | ') || 'nothing'}`);
+  });
 
   // Looking at somebody else changes nothing on the desktop.
   await install(page, 'maomao');
@@ -124,7 +130,7 @@ test('install, show, switch, quit, and come back offline', async (t) => {
   assert.equal(await again.textContent('#count'), '2 installed');
   await until(async () => /offline/i.test(await again.textContent('#list-note')), 'the offline note');
   await choose(again, 'rowan'); // switching needs no network either
-  assert.match((await two.overlay()).url(), /character=rowan/);
+  await until(async () => /character=rowan/.test((await two.overlay()).url()), 'the switch while offline');
 });
 
 test('a failed download explains itself, and trying again finishes it', async (t) => {

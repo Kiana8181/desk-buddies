@@ -7,7 +7,7 @@ permissions: { contents: read }
 concurrency: { group: "checks-${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   code:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # the newest one our Playwright knows; raise both together
     env: { ELECTRON_SKIP_BINARY_DOWNLOAD: 1 }
     steps:
       - uses: actions/checkout@v7
