@@ -241,7 +241,8 @@ test('an old app offers the new version, a current one does not', async (t) => {
 
   await one.app.evaluate(({ shell }) => { globalThis.visited = []; shell.openExternal = async (to) => { globalThis.visited.push(to); }; });
   app = '99.0.0';
-  await one.pick('Open Desk Buddies'); // opening asks for the list again
+  // Opening asks for the list again. A question still on its way is not asked twice, so it may take a second try.
+  await until(async () => { await one.pick('Open Desk Buddies'); return page.isVisible('#new-version'); }, 'the notice');
   await page.click('#new-version:has-text("Get version 99.0.0")');
   await one.pick('Get version 99.0.0');
   const visited = await until(() => one.app.evaluate(() => globalThis.visited.length === 2 && globalThis.visited), 'the browser');
