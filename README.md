@@ -14,7 +14,7 @@ A little character sits in the corner of your screen. It types when you type, fo
 - **A desktop app** for macOS, Windows and Linux with a library. Pick a character, download only that one (about 1 MB) and put it on your desktop. Downloaded characters work offline.
 - **A pipeline** that turns a folder of artwork into a small, versioned pack. A new character reaches every installed app without a new release.
 
-Privacy is part of the design: the app only learns *that* a key was pressed, never which one, and nothing about you leaves your computer. No account, no analytics.
+Privacy is part of the design: the app only learns _that_ a key was pressed, never which one, and nothing about you leaves your computer. No account, no analytics.
 
 <table>
 <tr>
@@ -37,16 +37,16 @@ flowchart LR
   cdn -.-> app
 ```
 
-| Folder | |
-|---|---|
-| `packages/engine` | State, desk and hands, animation loop. Shared by the website and the app |
-| `packages/catalog` | The format of packs and catalog, with its validation. Used by builder, website and app |
-| `packages/design` | Colours, fonts and icons |
-| `apps/web` | The Astro website and its container |
-| `apps/desktop` | The Electron app: `main.js` connects it to the system, `lib/` holds the logic, `ui/` the two pages |
-| `apps/installer` | Packs the app for every system, in Docker |
-| `characters` | One folder per character |
-| `tools` | Pack builder, publisher, benchmarks, a small static server |
+| Folder             |                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------- |
+| `packages/engine`  | State, desk and hands, animation loop. Shared by the website and the app                           |
+| `packages/catalog` | The format of packs and catalog, with its validation. Used by builder, website and app             |
+| `packages/design`  | Colours, fonts and icons                                                                           |
+| `apps/web`         | The Astro website and its container                                                                |
+| `apps/desktop`     | The Electron app: `main.js` connects it to the system, `lib/` holds the logic, `ui/` the two pages |
+| `apps/installer`   | Packs the app for every system, in Docker                                                          |
+| `characters`       | One folder per character                                                                           |
+| `tools`            | Pack builder, publisher, benchmarks, a small static server                                         |
 
 ### Decisions, and what they cost
 
@@ -60,11 +60,11 @@ flowchart LR
 
 ## Platforms
 
-| | Typing is noticed through | Good to know |
-|---|---|---|
+|                                        | Typing is noticed through                                    | Good to know                                                |
+| -------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
 | **macOS 13+**, Apple silicon and Intel | The system's own event counters, no Accessibility permission | A press has no "released" moment, so every tap lasts 110 ms |
-| **Windows 10/11**, x64 | A global hook (`uiohook-napi`) | |
-| **Linux**, x64, Debian and Ubuntu | The same hook, on X11 | See below |
+| **Windows 10/11**, x64                 | A global hook (`uiohook-napi`)                               |                                                             |
+| **Linux**, x64, Debian and Ubuntu      | The same hook, on X11                                        | See below                                                   |
 
 **Linux and Wayland.** Wayland lets no app see typing in other windows, stay on top or choose its own place. The app therefore runs through XWayland. There, typing in native Wayland windows is not noticed, and the library says so. Full reactions need an X11 session. The tray icon needs a desktop that shows them; on plain GNOME that is an extension. Opening the app again always opens the library, so nothing depends on the tray.
 
@@ -72,12 +72,12 @@ flowchart LR
 
 **What was tried where**
 
-| | Packaged app |
-|---|---|
-| macOS, Apple silicon | Used for real: install, switch, offline, tray, startup item, relaunch, links |
-| Linux | The same scenarios on Ubuntu 24.04 (x64, Xvfb, in Docker), plus real key presses through the hook |
-| Windows | Installer, shortcut, link and uninstaller under Wine. **The app itself has not run on real Windows yet** |
-| macOS, Intel | The same scenarios on an Apple silicon Mac through Rosetta. Not on a real Intel Mac |
+|                      | Packaged app                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| macOS, Apple silicon | Used for real: install, switch, offline, tray, startup item, relaunch, links                             |
+| Linux                | The same scenarios on Ubuntu 24.04 (x64, Xvfb, in Docker), plus real key presses through the hook        |
+| Windows              | Installer, shortcut, link and uninstaller under Wine. **The app itself has not run on real Windows yet** |
+| macOS, Intel         | The same scenarios on an Apple silicon Mac through Rosetta. Not on a real Intel Mac                      |
 
 The `Packages` workflow repeats the scenarios on real machines of all four kinds.
 
@@ -91,14 +91,14 @@ npm run dev        # website with packs and catalog on http://localhost:4321
 npm run desktop    # the app from the source, in a second terminal
 ```
 
-| | |
-|---|---|
-| `npm test`, `npm run coverage` | Unit tests; coverage has thresholds |
-| `npm run lint`, `npm run check` | ESLint; types of the website |
-| `npm run build` | Packs and the finished website in `apps/web/dist` |
-| `npm run test:web` | The finished website in a browser, also with 100 characters (once: `npx playwright install chromium`) |
-| `npm run test:desktop` | The real app. `DESK_BUDDIES_APP=<program>` tests a packaged one |
-| `npm run test:hook` | The real keyboard hook, needs Linux with an X display and `xdotool` |
+|                                 |                                                                                                       |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm test`, `npm run coverage`  | Unit tests; coverage has thresholds                                                                   |
+| `npm run lint`, `npm run check` | ESLint; types of the website                                                                          |
+| `npm run build`                 | Packs and the finished website in `apps/web/dist`                                                     |
+| `npm run test:web`              | The finished website in a browser, also with 100 characters (once: `npx playwright install chromium`) |
+| `npm run test:desktop`          | The real app. `DESK_BUDDIES_APP=<program>` tests a packaged one                                       |
+| `npm run test:hook`             | The real keyboard hook, needs Linux with an X display and `xdotool`                                   |
 
 ### Add a character
 
@@ -134,10 +134,10 @@ The build proves that nothing is missing without starting the app: it follows ev
 
 Without certificates everything works, but macOS and Windows warn before the first start. The website explains the way around. With these repository secrets the same build signs:
 
-| Secret | What it is |
-|---|---|
-| `MAC_P12_BASE64`, `MAC_P12_PASSWORD` | "Developer ID Application" certificate from a paid Apple Developer account, exported as `.p12`: `base64 -i cert.p12` |
-| `NOTARY_KEY_JSON` | App Store Connect API key for notarization, made with `rcodesign encode-app-store-connect-api-key` |
+| Secret                                       | What it is                                                                                                                   |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `MAC_P12_BASE64`, `MAC_P12_PASSWORD`         | "Developer ID Application" certificate from a paid Apple Developer account, exported as `.p12`: `base64 -i cert.p12`         |
+| `NOTARY_KEY_JSON`                            | App Store Connect API key for notarization, made with `rcodesign encode-app-store-connect-api-key`                           |
 | `WINDOWS_P12_BASE64`, `WINDOWS_P12_PASSWORD` | Windows code signing certificate as `.p12`. Certificates on a hardware token or in a cloud service need another signing step |
 
 The identities stay the same for good: `app.desk-buddies` on macOS and Windows, `desk-buddies` as the Linux package. Changing them would lose people's settings and startup choice.
@@ -172,37 +172,37 @@ The `Characters` workflow does this for every change in `characters/` once `CDN_
 
 Old: the last version with one installer per character. New: this one. Same Mac (M3, 24 GB, macOS 27.3, on battery), same character at the same size, back to back, 30 seconds each, nobody touching the computer. The numbers cover all processes of the app.
 
-| | Old | New |
-|---|---|---|
-| Hidden: processor, of one core | 25 % | **0.2 %** |
-| Hidden: memory | 266 MB | **143 MB** |
-| Visible, asleep: processor | 26 % | **13 %** |
-| Visible, asleep: graphics chip | 6.9 % | **3.5 %** |
-| Typing and moving: processor | 44–55 % | 51 % |
-| Visible: memory | 265–282 MB | 287–305 MB |
-| Library open next to a sleeping buddy | | 24 %, 349 MB |
-| Energy, the "power" column of `top`, no unit: typing / asleep / hidden | 44–55 / 25–27 / 26–28 | 51 / **13** / **0.1** |
-| Moving buddy after the very first start (one or two samples) | 2.8–5.5 s | 3.7 s |
-| Moving buddy after a warm start (median) | 0.37 s | 0.45 s, with the library open |
+|                                                                        | Old                   | New                           |
+| ---------------------------------------------------------------------- | --------------------- | ----------------------------- |
+| Hidden: processor, of one core                                         | 25 %                  | **0.2 %**                     |
+| Hidden: memory                                                         | 266 MB                | **143 MB**                    |
+| Visible, asleep: processor                                             | 26 %                  | **13 %**                      |
+| Visible, asleep: graphics chip                                         | 6.9 %                 | **3.5 %**                     |
+| Typing and moving: processor                                           | 44–55 %               | 51 %                          |
+| Visible: memory                                                        | 265–282 MB            | 287–305 MB                    |
+| Library open next to a sleeping buddy                                  |                       | 24 %, 349 MB                  |
+| Energy, the "power" column of `top`, no unit: typing / asleep / hidden | 44–55 / 25–27 / 26–28 | 51 / **13** / **0.1**         |
+| Moving buddy after the very first start (one or two samples)           | 2.8–5.5 s             | 3.7 s                         |
+| Moving buddy after a warm start (median)                               | 0.37 s                | 0.45 s, with the library open |
 
 Typing costs what it did before; most of that is the graphics process putting a see-through window together 60 times a second. A visible buddy needs slightly more memory, and a start slightly longer, because the library opens too.
 
 The typing was sent to the buddy's page, not to the computer, so the small cost of noticing real keys is missing from that row in both columns.
 
-| Download | Old, per character | New |
-|---|---|---|
-| macOS, Apple silicon | 121.4 MB | 119.0 MB |
-| macOS, Intel | 127.4 MB | 125.0 MB |
-| Windows | 109.7 MB | 108.4 MB |
-| Linux | 106.9 MB | 89.0 MB |
-| Installed, macOS on Apple silicon | 263 MB | 259 MB |
-| Each further character | the same again | **0.9–1.1 MB** |
+| Download                          | Old, per character | New            |
+| --------------------------------- | ------------------ | -------------- |
+| macOS, Apple silicon              | 121.4 MB           | 119.0 MB       |
+| macOS, Intel                      | 127.4 MB           | 125.0 MB       |
+| Windows                           | 109.7 MB           | 108.4 MB       |
+| Linux                             | 106.9 MB           | 89.0 MB        |
+| Installed, macOS on Apple silicon | 263 MB             | 259 MB         |
+| Each further character            | the same again     | **0.9–1.1 MB** |
 
-| First visit, from the container | Old | New |
-|---|---|---|
-| Homepage | 17 requests, 870 kB | 12 requests, **179 kB** |
-| Characters | 10 requests, 333 kB | 8 requests, **121 kB** |
-| One character, alive | 14 requests, 847 kB | 10 requests, **498 kB** |
+| First visit, from the container | Old                 | New                     |
+| ------------------------------- | ------------------- | ----------------------- |
+| Homepage                        | 17 requests, 870 kB | 12 requests, **179 kB** |
+| Characters                      | 10 requests, 333 kB | 8 requests, **121 kB**  |
+| One character, alive            | 14 requests, 847 kB | 10 requests, **498 kB** |
 
 With 100 characters the homepage still loads three cards and the gallery twelve per page, no model is fetched before a character is opened, and the search needs one list of 31 kB before compression.
 
