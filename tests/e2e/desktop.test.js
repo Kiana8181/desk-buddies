@@ -236,7 +236,8 @@ test('an old app offers the new version, a current one does not', async (t) => {
   const one = await launch(), page = await one.library();
   await page.waitForSelector('.app-row');
   assert.equal(await page.isVisible('#new-version'), false);
-  assert.ok(!(await one.menu()).some((i) => i.label?.startsWith('Get version')));
+  await page.evaluate(() => window.library.do('refresh')); // makes a new menu: the first one may be older than our eyes on it
+  assert.ok(!(await until(() => one.menu(), 'a tray menu')).some((i) => i.label?.startsWith('Get version')));
 
   await one.app.evaluate(({ shell }) => { globalThis.visited = []; shell.openExternal = async (to) => { globalThis.visited.push(to); }; });
   app = '99.0.0';
