@@ -67,6 +67,22 @@ describe('the real website', () => {
     for (const file of files) assert.match(file, new RegExp(`^https://github\\.com/Kiana8181/desk-buddies/releases/download/v${VERSION}/[^/]*${VERSION}[^/]*$`));
   });
 
+  test('the download for the visitor’s own computer stands out', async (t) => {
+    const mac = 'Macintosh; Intel Mac OS X 10_15_7', cases = [
+      ['Mac, chip known', mac, 'arm', ['Apple silicon']], ['Intel Mac, chip known', mac, 'x86', ['Intel']], ['Mac, chip unknown', mac, null, ['Apple silicon', 'Intel']],
+      ['Windows', 'Windows NT 10.0; Win64; x64', 'x86', ['Download .exe']], ['Linux', 'X11; Linux x86_64', null, ['Download .deb']], ['Android', 'Linux; Android 15; Pixel 9', 'arm', []],
+    ];
+    await Promise.all(cases.map(async ([who, inside, chip, expected]) => {
+      const context = await browser.newContext({ viewport: DESKTOP, userAgent: `Mozilla/5.0 (${inside}) AppleWebKit/537.36` });
+      t.after(() => context.close());
+      await context.addInitScript((architecture) => Object.defineProperty(navigator, 'userAgentData', { value: architecture ? { getHighEntropyValues: async () => ({ architecture }) } : undefined }), chip);
+      const page = await context.newPage();
+      await page.goto(site.address, { waitUntil: 'networkidle' });
+      assert.deepEqual(await page.locator('.install-panel .btn.primary').allTextContents(), expected, who);
+      if (process.env.PICTURES) await page.locator('#download').screenshot({ path: path.join(process.env.PICTURES, `${who}.png`) });
+    }));
+  });
+
   test('a character wakes up and reacts to typing', async (t) => {
     const { page } = await visit(t, site, '/characters/rowan/');
     await alive(page);
