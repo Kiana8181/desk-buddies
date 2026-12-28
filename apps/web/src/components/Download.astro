@@ -9,7 +9,7 @@ import Icon from './Icon.astro';
       {SYSTEMS.map((s) => (
         <li class="platform" data-detect={s.detect}>
           <span class="platform-logo"><Icon name="monitor" /></span><div><strong>{s.name}</strong><small>{s.needs}</small></div>
-          <div class="flow">{s.files.map((f) => <a class:list={['btn', 'small', { primary: s.name === 'Windows' }]} href={f.url} data-next={s.next} aria-label={`Desk Buddies for ${s.name}, ${f.label}`}>{f.label}</a>)}</div>
+          <div class="flow">{s.files.map((f) => <a class="btn small" href={f.url} data-chip={f.chip} data-next={s.next} aria-label={`Desk Buddies for ${s.name}, ${f.label}`}>{f.label}</a>)}</div>
         </li>
       ))}
     </ul>
