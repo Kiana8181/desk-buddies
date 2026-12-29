@@ -3,7 +3,7 @@ import { SIZES } from './settings.js';
 import { compareVersions } from '../../../packages/catalog/format.js';
 import { buildRoster } from './roster.js';
 
-export function createBuddies({ settings, library, catalog, installer, blobs, startup, input, pointer, overlay, view, version, limits = '', warn = console.error }) {
+export function createBuddies({ settings, library, catalog, installer, blobs, startup, input, pointer, overlay, view, version, extension = { look() {}, hint: () => '', offered: () => false }, warn = console.error }) {
   let active = null, typing = true, selected = null, notice = '', startupState = { on: false, possible: false, hint: '' };
   let queue = Promise.resolve(), pushing = null;
 
@@ -21,7 +21,7 @@ export function createBuddies({ settings, library, catalog, installer, blobs, st
   function state() {
     const characters = buildRoster({ catalog: catalog.characters(), categories: catalog.categories(), installed: library.list(), job: installer.job, active });
     return {
-      characters, active, notice, limits, newer: newer(), online: catalog.online(),
+      characters, active, notice, limits: extension.hint(), offer: extension.offered(), newer: newer(), online: catalog.online(),
       selected: characters.some((c) => c.id === selected) ? selected : active ?? characters.find((c) => c.installed)?.id ?? characters[0]?.id ?? null,
       visible: overlay.visible(), startup: startupState,
     };
@@ -73,8 +73,9 @@ export function createBuddies({ settings, library, catalog, installer, blobs, st
   const act = {
     open(id) { if (id) selected = id; view.open(); push(); return act.refresh(); },
     select(id) { selected = id; notice = ''; push(); },
-    refresh: () => catalog.refresh().then(changed),
+    refresh: () => Promise.all([catalog.refresh(), extension.look()]).then(changed),
     getApp: () => { if (newer()) view.visit(catalog.url('#download')); }, // the website lives where the catalog does
+    reactEverywhere: () => extension.turnOn().then(changed),
     choose: (id) => inTurn(async () => { notice = ''; if (await bring(id)) say(`${nameOf(id)} is on your desktop`); }),
     async install(id) {
       notice = '';

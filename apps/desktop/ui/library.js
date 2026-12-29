@@ -128,6 +128,7 @@ function show(next) {
   }
   $('#count').textContent = `${state.characters.filter((c) => c.installed).length} installed`;
   $('#notice').textContent = state.notice || state.startup.hint || state.limits;
+  $('#everywhere').hidden = !state.offer;
   $('#active').textContent = state.characters.find((c) => c.active)?.name ?? 'None';
   const fresh = $('#new-version');
   fresh.hidden = !state.newer;

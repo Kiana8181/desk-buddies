@@ -53,6 +53,8 @@ async function linux() {
   fs.chmodSync(`${home}/chrome-sandbox`, 0o4755); // Chromium's sandbox helper only works like this
   const write = (file, text, mode = 0o644) => { fs.mkdirSync(path.dirname(`${root}/${file}`), { recursive: true }); fs.writeFileSync(`${root}/${file}`, text, { mode }); };
   for (const size of [48, 128, 256, 512]) write(`usr/share/icons/hicolor/${size}x${size}/apps/${ID}.png`, await png(size));
+  // Installed for everybody and off for everybody: each person turns it on, or not.
+  copy(`${HERE}/linux`, `${root}/usr/share/gnome-shell/extensions`);
   // X11 on purpose: Wayland lets no app see typing elsewhere or stay on top.
   write(`usr/bin/${ID}`, `#!/bin/sh\nexec /opt/${ID}/${ID} --ozone-platform=x11 "$@"\n`, 0o755);
   write(`usr/share/applications/${ID}.desktop`, `[Desktop Entry]\nType=Application\nName=${NAME}\nGenericName=Desktop companion\nComment=A little company while you type\nExec=${ID} %u\nIcon=${ID}\nCategories=Utility;Amusement;\nKeywords=buddy;pet;companion;\nMimeType=x-scheme-handler/${ID};\nStartupWMClass=${ID}\nTerminal=false\n`);
