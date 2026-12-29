@@ -14,7 +14,7 @@ function setup(saved = {}, platform = 'linux') {
       Object.assign(this, { options, bounds: { x: options.x, y: options.y, width: options.width, height: options.height }, shown: false, sent: [], css: 0, log: [] });
       this.webContents = Object.assign(new EventEmitter(), {
         send: (...a) => this.sent.push(a), setBackgroundThrottling: (on) => { this.throttled = on; }, setWindowOpenHandler: (f) => { this.opens = f(); },
-        insertCSS: async () => { this.css++; return 'key'; }, removeInsertedCSS: async (key) => { assert.equal(key, 'key'); this.css--; },
+        insertCSS: async (style) => { this.css++; this.style = style; return 'key'; }, removeInsertedCSS: async (key) => { assert.equal(key, 'key'); this.css--; },
       });
     }
     setAlwaysOnTop() {} setVisibleOnAllWorkspaces() { this.everywhere = true; } setIgnoreMouseEvents(on) { this.through = on; }
@@ -88,6 +88,30 @@ test('move mode catches the mouse, and remembers the place, inside the screen', 
   await overlay.toggleMove();
   await overlay.show('moss', '1');
   assert.deepEqual([overlay.moving(), win.css], [false, 0], 'a new page starts without the frame');
+});
+
+test('on Linux the buddy follows the mouse itself, only in move mode', async () => {
+  const { overlay, windows, settings } = setup({ x: 100, y: 100 });
+  await overlay.show('fern', '1'); const [win] = windows; win.emit('ready-to-show');
+  const mouse = (type, globalX, globalY, button = 'left') => win.webContents.emit('before-mouse-event', {}, { type, globalX, globalY, button });
+  const place = () => [win.bounds.x, win.bounds.y];
+  mouse('mouseDown', 10, 10); mouse('mouseMove', 60, 60); mouse('mouseUp', 60, 60);
+  assert.deepEqual(place(), [100, 100], 'not in move mode');
+  await overlay.toggleMove();
+  assert.doesNotMatch(win.style, /app-region/);
+  mouse('mouseMove', 60, 60); mouse('mouseDown', 10, 10, 'right'); mouse('mouseMove', 60, 60);
+  assert.deepEqual(place(), [100, 100], 'only the left button takes hold');
+  mouse('mouseDown', 10, 10); mouse('mouseMove', 40, 5);
+  assert.deepEqual(place(), [130, 95]);
+  mouse('mouseUp', 5000, 5);
+  assert.deepEqual([place(), settings.get().x], [[1000 - SIZES.medium.width, 95], 1000 - SIZES.medium.width], 'let go: remembered, inside the screen');
+  mouse('mouseMove', 0, 0);
+  assert.equal(win.bounds.y, 95, 'let go is let go');
+
+  const mac = setup({}, 'darwin');
+  await mac.overlay.show('fern', '1'); await mac.overlay.toggleMove();
+  assert.match(mac.windows[0].style, /app-region: drag/);
+  assert.equal(mac.windows[0].webContents.listenerCount('before-mouse-event'), 0, 'elsewhere the system does it');
 });
 
 test('sizes, lost monitors, events and closing', async () => {
