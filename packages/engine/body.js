@@ -31,6 +31,13 @@ export async function createIkiBody(canvas, url, buddy, { air = 1, calm = false 
   if (!response.ok) throw new Error(`Model not found: ${url}`);
   const model = loadIkiModel(await response.text());
   const player = new IkiPlayer(canvas);
+  // Shrunk to less than half, the artwork loses lines and turns jagged, or blurry on a Windows screen at 125 %.
+  // So a small character is drawn twice as large, and the browser makes four dots into one.
+  const onScreen = player.bufferSize.bind(player);
+  player.bufferSize = () => {
+    const { width, height } = onScreen(), more = width * 2 <= model.canvas.width ? 2 : 1;
+    return { width: width * more, height: height * more };
+  };
   const loaded = await player.load(model);
   if (loaded.failedTextures.length) { player.destroy(); throw new Error(`Textures failed: ${loaded.failedTextures}`); }
   // A little air around the model, so a raised head is not cut off by the canvas edge.

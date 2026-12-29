@@ -1,0 +1,7 @@
+{
+  "uuid": "desk-buddies@kiana-hashemi.ir",
+  "name": "Desk Buddies",
+  "description": "Lets your desk buddy follow the cursor and notice typing in Wayland apps. It shares where the cursor is and that something was pressed, never what.",
+  "shell-version": ["50"],
+  "url": "https://github.com/Kiana8181/desk-buddies"
+}

@@ -18,7 +18,13 @@ export function createInput({ load, send, onError = () => {} }) {
       }
     }
   }
-  const want = (on) => { wanted = on; return (working ??= settle().finally(() => { working = null; })); };
+  const want = (on) => {
+    wanted = on;
+    return (working ??= settle().finally(() => {
+      working = null;
+      return wanted === Boolean(stop) ? null : want(wanted); // changed again just as we were done
+    }));
+  };
 
   return { start: () => want(true), stop: () => want(false), running: () => Boolean(stop) };
 }

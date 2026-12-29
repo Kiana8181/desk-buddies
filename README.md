@@ -64,9 +64,19 @@ flowchart LR
 | -------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
 | **macOS 13+**, Apple silicon and Intel | The system's own event counters, no Accessibility permission | A press has no "released" moment, so every tap lasts 110 ms |
 | **Windows 10/11**, x64                 | A global hook (`uiohook-napi`)                               |                                                             |
-| **Linux**, x64, Debian and Ubuntu      | The same hook, on X11                                        | See below                                                   |
+| **Linux**, x64, Debian and Ubuntu      | The same hook, on X11 and XWayland                           | See below                                                   |
 
-**Linux and Wayland.** Wayland lets no app see typing in other windows, stay on top or choose its own place. The app therefore runs through XWayland. There, typing in native Wayland windows is not noticed, and the library says so. Full reactions need an X11 session. The tray icon needs a desktop that shows them; on plain GNOME that is an extension. Opening the app again always opens the library, so nothing depends on the tray.
+**Linux and Wayland.** Wayland lets no app see typing in other windows, stay on top or choose its own place. The app therefore runs through XWayland. There it hears every X11 app, but over native Wayland windows, such as Chrome, the cursor stands still and typing is not noticed.
+
+On GNOME 50 an optional [extension](apps/installer/linux/desk-buddies@kiana-hashemi.ir/extension.js) fills most of that gap. The package installs it turned off. The library then shows a button, "React in all apps". It explains what it does, asks, and turns the extension on; right after installing it needs one log out and in. The same by hand, after logging out and in once:
+
+```bash
+gnome-extensions enable desk-buddies@kiana-hashemi.ir
+```
+
+It tells the app two things, over a socket only you can open: where the cursor is on its screen, and that there was some input while the cursor rested. In a Wayland window a key, a click and the wheel therefore all look like one tap of the hand. It is a sign of typing, not a count: keys and clicks during a mouse move or right after it are missed, very quick ones run together, and a key that is held taps several times. Which key it was is never known. X11 apps keep their exact reactions.
+
+The tray icon needs a desktop that shows them; on plain GNOME that is an extension. Opening the app again always opens the library, so nothing depends on the tray.
 
 **Run at startup** is turned on once, at the first start, and can be switched off in the library or the tray. After that the system has the last word: the app never turns it back on. On macOS this needs the app in Applications.
 

@@ -1,5 +1,5 @@
 // The main process: the only part that can talk to the operating system. It connects Electron to the modules in lib/.
-import { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, net, protocol, screen, shell } from 'electron';
+import { app, BrowserWindow, Menu, Tray, dialog, ipcMain, nativeImage, net, protocol, screen, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,6 +7,8 @@ import { isId } from '../../packages/catalog/format.js';
 import { createBlobs } from './lib/blobs.js';
 import { createBuddies } from './lib/buddies.js';
 import { createCatalog } from './lib/catalog.js';
+import { createExtension } from './lib/extension.js';
+import { createGnome } from './lib/gnome.js';
 import { createInput } from './lib/input.js';
 import { createInstaller } from './lib/installer.js';
 import { createLibrary } from './lib/library.js';
@@ -85,7 +87,7 @@ const view = {
 // The library's page may ask for these things and nothing else.
 function listenToLibrary() {
   const fromLibrary = (event) => library !== null && event.sender === library.webContents;
-  const about = ['select', 'choose', 'install', 'cancel', 'remove'], plain = ['refresh', 'toggleStartup', 'getApp'];
+  const about = ['select', 'choose', 'install', 'cancel', 'remove'], plain = ['refresh', 'toggleStartup', 'getApp', 'reactEverywhere'];
   ipcMain.handle('library:do', (event, action, id) => {
     if (!fromLibrary(event)) return;
     if (about.includes(action) && isId(id)) buddies.act[action](id);
@@ -114,15 +116,23 @@ async function start() {
     exe: PLATFORM === 'linux' ? '/usr/bin/desk-buddies' : process.execPath,
   });
   const overlay = createOverlay({ BrowserWindow, screen, settings, platform: PLATFORM, preload: path.join(HERE, 'ui/overlay-preload.cjs'), onChange: () => buddies.overlayChanged() });
+  const cursor = createPointer({ screen, send: overlay.send });
+  // Our GNOME extension opens this socket when it is turned on, and takes it away when it is turned off.
+  const socket = PLATFORM === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland' && process.env.XDG_RUNTIME_DIR
+    ? path.join(process.env.XDG_RUNTIME_DIR, 'desk-buddies.sock') : null;
+  const gnome = socket && createGnome({ path: socket, pointer: cursor, send: overlay.send, onChange: () => buddies.downloadsChanged() });
   const input = createInput({
     // Keys and clicks from every app. Each system has its own way, both speak the same events.
-    load: () => import(PLATFORM === 'darwin' ? './lib/input-mac.js' : './lib/input-native.js'),
+    async load() {
+      const { startInput } = await import(PLATFORM === 'darwin' ? './lib/input-mac.js' : './lib/input-native.js');
+      return { startInput: gnome ? gnome.withTaps(startInput) : startInput };
+    },
     send: overlay.send,
     onError: (error) => buddies.typingFailed(error),
   });
-  const pointer = createPointer({ screen, send: overlay.send });
-  const limits = PLATFORM === 'linux' && process.env.XDG_SESSION_TYPE === 'wayland' ? 'Wayland hides typing in other apps. Choose an X11 session for full reactions.' : '';
-  buddies = createBuddies({ settings, library: installed, catalog, installer, blobs, startup, input, pointer, overlay, view, version, limits });
+  const pointer = gnome?.pointer ?? cursor;
+  const extension = createExtension({ socket, ask: async (what) => (await (library ? dialog.showMessageBox(library, what) : dialog.showMessageBox(what))).response });
+  buddies = createBuddies({ settings, library: installed, catalog, installer, blobs, startup, input, pointer, overlay, view, version, extension });
 
   serveFiles({ installed, installer });
   listenToLibrary();
