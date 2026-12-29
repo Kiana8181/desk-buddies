@@ -49,7 +49,7 @@ test('folders can be chosen from outside', () => {
 test('pictures come in the promised sizes', async () => {
   const [character] = (await readAll()).characters, art = await siteArt(character);
   const sizes = Object.fromEntries(await Promise.all(Object.entries(art).map(async ([name, data]) => { const { width, height } = await sharp(data).metadata(); return [name, [width, height]]; })));
-  assert.deepEqual(sizes, { 'wide-400.webp': [400, 235], 'wide-800.webp': [800, 470], 'tall-400.webp': [400, 340], 'tall-800.webp': [800, 680], 'picture-440.webp': [440, 440], 'picture-880.webp': [880, 880], 'social.png': [1200, 630] });
+  assert.deepEqual(sizes, { 'wide-400.webp': [400, 235], 'wide-800.webp': [800, 470], 'tall-400.webp': [400, 340], 'tall-800.webp': [800, 680], 'picture-440.webp': [440, 440], 'picture-880.webp': [880, 880], 'buddy-440.webp': [440, 508], 'typing-440.webp': [440, 508], 'social.png': [1200, 630] });
   assert.equal((await sharp(await thumb(character)).metadata()).width, 96);
 });
 

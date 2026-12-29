@@ -2,6 +2,7 @@
 import Page from '../layouts/Page.astro';
 import Card from '../components/Card.astro';
 import Download from '../components/Download.astro';
+import Features from '../components/Features.astro';
 import Icon from '../components/Icon.astro';
 import Stage from '../components/Stage.astro';
 import { SITE_NAME } from '../data/site';
@@ -25,5 +26,6 @@ const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: SIT
     <div class="section-top"><h2>Meet the buddies</h2><a class="btn small" href="/characters/">All characters <Icon name="arrow" /></a></div>
     <div class="cards">{featured.map((c) => <Card character={c} shape="wide" />)}</div>
   </section>
+  <Features />
   <Download />
 </Page>

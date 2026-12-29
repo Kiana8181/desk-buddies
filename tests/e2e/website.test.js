@@ -48,6 +48,15 @@ describe('the real website', () => {
     })));
   });
 
+  test('the homepage shows what the app can do', async (t) => {
+    const { page } = await visit(t, site, '/');
+    assert.deepEqual(await page.locator('.feature h3').allTextContents(), ['Size', 'Move your buddy', 'Hide or show', 'Run at startup', 'React to typing', 'Switch buddies']);
+    await page.locator('.features').scrollIntoViewIfNeeded();
+    await page.locator('.feature').last().scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => [...document.querySelectorAll('.feature img')].every((i) => i.complete && i.naturalWidth > 0));
+    assert.equal(await page.locator('.feature').locator('a, button, input').count(), 0, 'drawings are not controls');
+  });
+
   test('no link inside the website leads nowhere', async (t) => {
     const { page } = await visit(t, site, '/'), seen = new Set(['/']), queue = ['/'];
     while (queue.length) {
