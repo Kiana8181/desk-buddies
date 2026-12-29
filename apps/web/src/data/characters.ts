@@ -19,8 +19,8 @@ export const characters = all.characters.map(({ manifest, pack }) => {
     ...manifest,
     categoryName: categories[manifest.category],
     size: megabytes(packSize(pack)),
-    art: Object.fromEntries(Object.entries(art[manifest.id]).map(([name, address]) => [name, assets + address])) as Record<'wide-400' | 'wide-800' | 'tall-400' | 'tall-800' | 'picture-440' | 'picture-880' | 'social', string>,
-    files: { model: file('model.iki'), scene: file('scene.svg') },
+    art: Object.fromEntries(Object.entries(art[manifest.id]).map(([name, address]) => [name, assets + address])) as Record<'wide-400' | 'wide-800' | 'tall-400' | 'tall-800' | 'picture-440' | 'picture-880' | 'buddy-440' | 'typing-440' | 'social', string>,
+    files: { model: file('model.iki'), scene: file('scene.svg'), thumb: file('thumb.webp') },
   };
 }).sort((a, b) => a.name.localeCompare(b.name));
 export type Character = (typeof characters)[number];

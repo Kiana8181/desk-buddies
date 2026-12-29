@@ -10,7 +10,7 @@ function channels(color) {
   return [1, 3, 5].map((index) => parseInt(color.slice(index, index + 2), 16));
 }
 
-export function deskArt({ accent, keys, keyHeight, mouse: { x: mouseX, y: mouseY } }) {
+export function deskArt({ accent, keys, keyHeight, mouse: { x: mouseX, y: mouseY }, lit = null }) {
   // The desktop and playground can load older manifests directly, without Astro's schema.
   const color = typeof accent === 'string' && HEX_COLOR.test(accent) ? accent.toLowerCase() : DEFAULT_ACCENT;
   const tone = `dk-${color.slice(1)}`;
@@ -104,9 +104,9 @@ export function deskArt({ accent, keys, keyHeight, mouse: { x: mouseX, y: mouseY
     <path d="M196 1092h14m-7-4-5 4 5 4m306-4h14m-5-4 5 4-5 4" fill="none" stroke="${tint("#30323c", .63)}" stroke-width="2" opacity=".8"/>
 </g>
 
-<g data-p="lit" style="opacity:0">
-    <ellipse data-p="halo" rx="62" ry="38" fill="url(#${tone}-glow)"/>
-    <rect data-p="litKey" rx="7" height="${keyHeight - 1}" fill="${tint("#fff8e7", .37)}" stroke="${tint("#fff8e7", .76)}" stroke-width="3"/>
+<g data-p="lit" style="opacity:${lit ? 1 : 0}">
+    <ellipse data-p="halo"${lit ? ` transform="translate(${lit.x + lit.w / 2} ${lit.y + 13})"` : ''} rx="62" ry="38" fill="url(#${tone}-glow)"/>
+    <rect data-p="litKey"${lit ? ` x="${lit.x}" y="${lit.y}" width="${lit.w}"` : ''} rx="7" height="${keyHeight - 1}" fill="${tint("#fff8e7", .37)}" stroke="${tint("#fff8e7", .76)}" stroke-width="3"/>
 </g>
 
 <g id="desk-mouse" data-p="mouse" transform="translate(${mouseX} ${mouseY})">

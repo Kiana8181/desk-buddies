@@ -1,0 +1,69 @@
+---
+// What the app can do, drawn with the first featured buddy. The drawings are only pictures: nothing in them can be used.
+// They share the hero's landscape and one small picture of the buddy, so the section adds very little to load.
+import { featured } from '../data/characters';
+import Icon from './Icon.astro';
+const [{ art, files }] = featured;
+const buddy = (width: number, src = art['buddy-440']) => ({ class: 'buddy', src, alt: '', width: 440, height: 508, loading: 'lazy', decoding: 'async', style: `width: ${width}em` } as const);
+const land = { class: 'land', src: files.scene, alt: '', width: 1600, height: 900, loading: 'lazy', decoding: 'async' } as const;
+// The same proportions as in the app: 180, 260 and 360 wide.
+const sizes = [['S', 7.6], ['M', 11], ['L', 15.2]] as const;
+---
+<section class="features" aria-labelledby="features-title">
+  <div class="features-top"><h2 id="features-title">Make your buddy <em>at home.</em></h2><p class="lead">A little companion, just the way you like it.</p></div>
+  <ul class="feature-grid">
+    <li class="feature">
+      <div class="feature-art" aria-hidden="true"><div class="drawing sizes">{sizes.map(([name, width]) => <span><b>{name}</b><img {...buddy(width)} /></span>)}</div></div>
+      <div class="feature-text"><h3>Size</h3><p>Choose small, medium or large.</p></div>
+    </li>
+    <li class="feature">
+      <div class="feature-art" aria-hidden="true"><div class="drawing moving"><div class="window">
+        <img {...land} />
+        <svg class="way" viewBox="0 0 330 190" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <path d="M31 84l5-14c-14-8-15-36 5-43 14-6 31 0 35 14 4 12 0 24-8 29l5 14Z" stroke-dasharray="4 4" opacity=".7" />
+          <path d="M84 62c46 4 34 78 82 82 22 2 38-2 56 8" stroke-dasharray="6 5" /><circle cx="224" cy="153" r="2.6" fill="currentColor" stroke="none" />
+        </svg>
+        <span class="handle"><Icon name="move" /></span>
+        <img {...buddy(9.8)} />
+      </div></div></div>
+      <div class="feature-text"><h3>Move your buddy</h3><p>Place them in any corner.</p></div>
+    </li>
+    <li class="feature">
+      <div class="feature-art" aria-hidden="true"><div class="drawing hiding">
+        <div class="window"><img {...land} /><Icon name="eye" /><img {...buddy(7.6)} /></div>
+        <div class="window"><img {...land} /><Icon name="eyeOff" /></div>
+        <i class="break"></i><i class="switch on"></i>
+      </div></div>
+      <div class="feature-text"><h3>Hide or show</h3><p>Keep your screen clear when you need to.</p></div>
+    </li>
+    <li class="feature">
+      <div class="feature-art" aria-hidden="true"><div class="drawing starting"><div class="row">
+        <svg class="laptop" viewBox="0 0 95 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="15" y="22" width="62" height="44" rx="4" /><path d="M6 70h80c0 4-3 6-6 6H12c-3 0-6-2-6-6Z" fill="currentColor" />
+          <g stroke="currentColor"><path d="M55 49A13 13 0 0 1 41 33a13 13 0 1 0 14 16Z" fill="currentColor" stroke="none" /><path d="M72 13 69 4m10 11 6-8m-2 14 9-3" /></g>
+        </svg>
+        <span class="label">Run at startup</span><span class="tick"><Icon name="check" /></span>
+      </div></div></div>
+      <div class="feature-text"><h3>Run at startup</h3><p>Be there when your computer starts.</p></div>
+    </li>
+    <li class="feature">
+      <div class="feature-art" aria-hidden="true"><div class="drawing typing">
+        <svg class="taps" viewBox="0 0 34 46" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m20 4 7 13M7 17l14 8M4 35l15-1" /></svg>
+        <img {...buddy(19, art['typing-440'])} />
+        <div class="switches"><i class="switch on"></i><i class="switch"></i></div>
+      </div></div>
+      <div class="feature-text"><h3>React to typing</h3><p>Turn typing reactions on or off.</p></div>
+    </li>
+    <li class="feature">
+      <div class="feature-art" aria-hidden="true"><div class="drawing switching">
+        <img {...land} />
+        <div class="menubar"><i class="open"><Icon name="moon" /></i><Icon name="wifi" /><Icon name="sound" /><Icon name="monitor" /></div>
+        <div class="menu"><small>Installed characters</small>
+          {featured.map((c, i) => <span class:list={{ on: i === 0 }}><img src={i === 0 ? art['buddy-440'] : c.files.thumb} alt="" width="96" height="96" loading="lazy" decoding="async" /><b>{c.name}</b></span>)}
+          <svg class="pointer" viewBox="0 0 24 24"><path d="M5 2v18l5-4.5 3 6.5 3-1.5-3-6.3h6.5Z" fill="#fff" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
+        </div>
+      </div></div>
+      <div class="feature-text"><h3>Switch buddies</h3><p>Choose a different character from the tray.</p></div>
+    </li>
+  </ul>
+</section>

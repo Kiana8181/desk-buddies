@@ -72,15 +72,16 @@ export function armPaths(name, [outer, middle, inner], x, y) {
 const arm = (n, { lining }, d) => `<path data-p="${n}Fore" d="${d.Fore}" fill="${lining}" stroke="${INK}" stroke-width="6"/>`;
 const sleeve = (n, { cloth, fold, lining, trim }, d) => `<path data-p="${n}Cloth" d="${d.Cloth}" fill="${cloth}"/><path data-p="${n}Shade" d="${d.Shade}" fill="${fold}"/><path data-p="${n}Mouth" d="${d.Mouth}" fill="${lining}" stroke="${INK}" stroke-width="6"/><path data-p="${n}Trim" d="${d.Trim}" fill="none" stroke="${trim}" stroke-width="5"/><path data-p="${n}Edge" d="${d.Edge}" fill="none" stroke="${INK}" stroke-width="7"/>`;
 
-// The whole desk at rest, as text. It is complete without JavaScript: createDesk only moves what is already there.
-export function deskMarkup({ accent, colors, seams, reach }) {
-  const { HOME, MOUSE } = handsOf(reach);
-  const typing = armPaths('type', seams.type, HOME.x, HOME.y), mouse = armPaths('mouse', seams.mouse, MOUSE.x, MOUSE.y - 6);
+// The whole desk as text. It is complete without JavaScript: createDesk only moves what is already there.
+// At rest, unless a picture asks for `typing`: then a hand is on a key and the key is lit.
+export function deskMarkup({ accent, colors, seams, reach }, { typing: busy = false } = {}) {
+  const { HOME, MOUSE, keys: used, aim } = handsOf(reach), key = used[Math.floor(used.length / 2)];
+  const typing = busy ? armPaths('type', seams.type, aim(key), key.y + 7) : armPaths('type', seams.type, HOME.x, HOME.y), mouse = armPaths('mouse', seams.mouse, MOUSE.x, MOUSE.y - 6);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW.join(' ')}" aria-hidden="true"><g stroke-linejoin="round" stroke-linecap="round">
 <g data-p="zzz" style="display:none" fill="none" stroke="${INK}" stroke-width="22"><path d="M850 300h44l-44 50h44M925 215h62l-62 70h62"/><path d="M850 300h44l-44 50h44M925 215h62l-62 70h62" stroke="#fff" stroke-width="10"/></g>
-${deskArt({ accent, keys, keyHeight: KEY_H, mouse: MOUSE })}
-<g data-p="grip" transform="translate(${HOME.x} 963)">${grip(colors)}</g>
-<g data-p="typing" style="display:none">${arm('type', colors, typing)}<g data-p="typeHand"><g transform="scale(-1 1)">${hand('press', colors)}</g></g>${sleeve('type', colors, typing)}</g>
+${deskArt({ accent, keys, keyHeight: KEY_H, mouse: MOUSE, lit: busy ? key : null })}
+<g data-p="grip"${busy ? ' style="display:none"' : ''} transform="translate(${HOME.x} 963)">${grip(colors)}</g>
+<g data-p="typing"${busy ? '' : ' style="display:none"'}>${arm('type', colors, typing)}<g data-p="typeHand"${busy ? ` transform="${typing.hand}"` : ''}><g transform="scale(-1 1)">${hand('press', colors)}</g></g>${sleeve('type', colors, typing)}</g>
 ${arm('mouse', colors, mouse)}<g data-p="mouseHand" transform="${mouse.hand}">${hand('mouse', colors)}</g>${sleeve('mouse', colors, mouse)}
 </g></svg>`;
 }
