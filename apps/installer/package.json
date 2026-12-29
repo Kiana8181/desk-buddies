@@ -1,6 +1,6 @@
 {
   "name": "desk-buddies-installer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "Packs the desktop app for every system. Its version is the version of the app.",
